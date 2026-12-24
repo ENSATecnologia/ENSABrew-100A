@@ -265,17 +265,8 @@ void generalConfigPID (void )
 			else if(_KEY_SELECT)
 			{
 				// Atualiza o status do PID
+				// (o controlador é iniciado na etapa de brassagem, em "controlPIDTasks")
 				configGeral.statusPID = auxTempStatusPID;
-
-				// Se habilitou o PID, inicializa o controlador
-				if(configGeral.statusPID == _ENABLE)
-				{
-					Input = mediaTemperature;
-					Setpoint = 100;
-
-					//turn the PID on
-					myPID.SetMode(AUTOMATIC);
-				}
 			}
 		}
 	}

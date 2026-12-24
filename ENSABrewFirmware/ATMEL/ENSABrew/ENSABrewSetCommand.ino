@@ -16,13 +16,36 @@
 
 
 //WWWWWWWWWW*********************************************************************************
+// Função: comandoLiberadoEmProcesso
+// Data  : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+boolean comandoLiberadoEmProcesso(byte cmd) 
+{
+  // Comandos que não mudam a etapa, a receita nem o controle do aquecimento
+  switch (cmd) 
+  {
+    case 0x00: // Conexão com o APP
+    case 0x05: // VIRTUAL KEY
+    case 0x0C: // Solenóides
+    case 0x0D: // Fator de calibração
+    case 0x0E: // Tempo de envio da leitura AC
+    case 0x0F: // Tempo de envio da temperatura
+      return(true);
+    default:
+      return(false);
+  }
+}
+
+//WWWWWWWWWW*********************************************************************************
 // Função: requestCommand
 // Data  : 04/04/2017 13:45
 //WWWWWWWWWW*********************************************************************************
 
 void requestCommand(int type, byte cmd, JsonObject dataObject) 
 {
-  if(_derrubaMalte && cmd != 0x05) 
+  if((_derrubaMalte && cmd != 0x05) || 
+     (processoEmAndamento() && !comandoLiberadoEmProcesso(cmd))) 
   {
     code = F("E14");
     setJsonData(type, cmd);

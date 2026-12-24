@@ -158,7 +158,9 @@ void analyzesDataSerial(void )
           
           default:
             
-            passoMaquina = mSTANDBY;
+            // Não abandona um processo em andamento por comando desconhecido
+            if(!processoEmAndamento())
+              passoMaquina = mSTANDBY;
             code = F("E7"); // typeCommand: Unknown
             
             break;

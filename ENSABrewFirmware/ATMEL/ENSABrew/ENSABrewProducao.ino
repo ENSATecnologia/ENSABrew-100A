@@ -1089,6 +1089,9 @@ void processaDescanso(int tempoRestanteDescanso)
 
 void fimProducao(void )
 {
+  // Desliga antes da mensagem de fim, que segura o laço por "TEMPO_ALARME"
+  desligaAquecimento();
+
   _derrubaMalte = false;
   receitaSel.statusBrassagem = _STOP;
   qtdePatamar = receitaSel.qtdePatamar;
@@ -1150,6 +1153,10 @@ void executaBrassagemRemota(int type, byte cmd, JsonObject dataObject)
 
 void disparaAquecimento(int prTemperatura) 
 {
+  // Com o PID habilitado, é ele quem define a potência enquanto a brassagem aquece
+  if (configGeral.statusPID == _ENABLE && passoMaquina == mLOOP_BRASSAGEM && valorPwm != RESET)
+    valorPwm = (Output * MAX_PWM) / MAX_SAIDA_PID;
+
   Timer3.pwm(PINO_SSR, getValorPwm(), TIMER3); // Usa biblioteca - TIMER3
   calculaSpeed(prTemperatura);
 }
@@ -1162,6 +1169,165 @@ void disparaAquecimento(int prTemperatura)
 void desligaAquecimento(void ) 
 {
   digitalWrite(PINO_SSR, LOW); //Desligar
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Função: etapaAquecimento
+// Data  : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+boolean etapaAquecimento(void ) 
+{
+  // Únicas etapas em que a resistência pode ficar ligada
+  return (passoMaquina == mLOOP_BRASSAGEM || passoMaquina == mLOOP_FERVURA || 
+          passoMaquina == mADICAO_FERVURA);
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Função: processoEmAndamento
+// Data  : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+boolean processoEmAndamento(void ) 
+{
+  // Enchimento com a água aberta
+  if (passoMaquina == mCALCULA_FLUXO)
+    return digitalRead(PINO_RELAY1);
+
+  // Da execução da produção até o descanso (sequência de "passosMaquina")
+  return (passoMaquina >= mEXECUTA_PRODUCAO && passoMaquina <= mLOOP_DESCANSO);
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Função: controlSafetyTasks
+// Data  : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+void controlSafetyTasks(void ) 
+{
+  // A água só pode ficar aberta na tela de enchimento
+  if (passoMaquina != mCALCULA_FLUXO)
+    digitalWrite(PINO_RELAY1, LOW);
+
+  // Fora das etapas de aquecimento a resistência fica desligada, seja qual for o caminho de saída
+  if (!etapaAquecimento()) 
+  {
+    desligaAquecimento();
+    if (valorPwm != RESET) 
+    {
+      valorPwm = RESET;
+      desligaLeds();
+    }
+    falhaAquecimento = AQUECIMENTO_OK;
+    reiniciaVerificaSubida();
+    return;
+  }
+
+  if (falhaAquecimento != AQUECIMENTO_OK) 
+  {
+    desligaAquecimento();
+    // Se o sensor falhar com outro bloqueio na tela, atualiza o motivo
+    if (contaFalhaSensor >= LEITURAS_FALHA_SENSOR)
+      falhaAquecimento = FALHA_SENSOR;
+  }
+  else if (contaFalhaSensor >= LEITURAS_FALHA_SENSOR)
+    bloqueiaAquecimento(FALHA_SENSOR);
+  else if (aquecimentoSemSubida())
+    bloqueiaAquecimento(FALHA_SUBIDA);
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Função: reiniciaVerificaSubida
+// Data  : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+void reiniciaVerificaSubida(void ) 
+{
+  tempReferencia = mediaTemperature;
+  tempoReferencia = millis();
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Função: aquecimentoSemSubida
+// Data  : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+boolean aquecimentoSemSubida(void ) 
+{
+  // Só avalia quando a temperatura deveria subir: potência máxima ou brassagem longe do alvo.
+  // A partir de "DEFAULT_FERVURA" a temperatura para de subir mesmo com tudo funcionando
+  float difTemp = patamar[numPatamar].temperaturaMax - mediaTemperature;
+  boolean _deveSubir = (valorPwm >= MAX_PWM || 
+                       (passoMaquina == mLOOP_BRASSAGEM && valorPwm != RESET && difTemp > BANDA_SETPOINT));
+
+  if (!_deveSubir || mediaTemperature >= DEFAULT_FERVURA || 
+      mediaTemperature >= tempReferencia + SUBIDA_MINIMA) 
+  {
+    reiniciaVerificaSubida();
+    return(false);
+  }
+
+  // Acompanha a queda (ex: entrada do malte frio) sem reiniciar o tempo
+  if (mediaTemperature < tempReferencia)
+    tempReferencia = mediaTemperature;
+
+  return (millis() - tempoReferencia >= TEMPO_SEM_SUBIDA);
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Função: bloqueiaAquecimento
+// Data  : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+void bloqueiaAquecimento(uint8_t auxFalha) 
+{
+  desligaAquecimento();
+  desligaLeds();
+  valorPwm = RESET;
+  falhaAquecimento = auxFalha;
+
+  // Paralisa o tempo da etapa enquanto durar a falha
+  _contaTempoFalha = _contaTempo;
+  _contaTempo = false;
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Função: trataFalhaAquecimento
+// Data  : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+boolean trataFalhaAquecimento(void ) 
+{
+  if (falhaAquecimento == AQUECIMENTO_OK)
+    return(false);
+
+  if (_keyPress) 
+  {
+    // Continua a etapa de onde parou, desde que o sensor já esteja respondendo
+    if (_KEY_SELECT && contaFalhaSensor == 0) 
+    {
+      falhaAquecimento = AQUECIMENTO_OK;
+      _contaTempo = _contaTempoFalha;
+      reiniciaVerificaSubida();
+
+      // Na espera da adição a potência não é recalculada, então religa aqui
+      if (passoMaquina == mADICAO_FERVURA) 
+      {
+        valorPwm = valorPwmManual;
+        disparaAquecimento(mediaTemperature);
+      }
+      return(true);
+    }
+    // Verifica se é saída do processo de brassagem
+    else if (checkESC()) 
+    {
+      falhaAquecimento = AQUECIMENTO_OK;
+      return(true);
+    }
+  }
+  if (_flag3000ms)
+    bipAlarme();
+  return(true);
 }
 
 //WWWWWWWWWW*********************************************************************************

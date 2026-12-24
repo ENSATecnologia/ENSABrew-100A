@@ -56,8 +56,63 @@ void adicionarAgua(void )
     wdtResetFluxo = 0;
     _flagResetFluxo = false;
     
+    iniciaVerificaFluxo();
     passoMaquina = mCALCULA_FLUXO;
   }
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Função: iniciaVerificaFluxo
+// Data  : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+void iniciaVerificaFluxo(void ) 
+{
+  falhaFluxo = FLUXO_OK;
+  tempoInicioFluxo = millis();
+  tempoUltimoPulso = tempoInicioFluxo;
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Função: verificaFalhaFluxo - Fecha a água sem fluxo ou por tempo máximo
+// Data  : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+boolean verificaFalhaFluxo(void ) 
+{
+  if (Npulse != 0)
+    tempoUltimoPulso = millis();
+
+  // Só verifica com a água aberta
+  if (!digitalRead(PINO_RELAY1))
+    return(false);
+
+  // Tempo máximo: volume pedido na vazão mínima esperada
+  unsigned long tempoMaxFluxo = (volumeDigitado * 60000UL) / VAZAO_MINIMA;
+
+  if (millis() - tempoUltimoPulso >= TEMPO_SEM_FLUXO)
+    falhaFluxo = FLUXO_PARADO;
+  else if (millis() - tempoInicioFluxo >= tempoMaxFluxo)
+    falhaFluxo = FLUXO_TEMPO;
+  else
+    return(false);
+
+  // Fecha a água e pausa a contagem - ENTER retoma, ESC sai
+  digitalWrite(PINO_RELAY1, LOW);
+  _stopCountFlux = true;
+
+  // Na calibração ENTER confirmaria o volume, então abandona sem alterar o fator
+  if (_auxAdjustCalFactor) 
+  {
+    _auxAdjustCalFactor = false;
+    bipAtencao();
+    if (falhaFluxo == FLUXO_PARADO)
+      printDisplay(F("   SEM FLUXO!   "), F("  Agua FECHADA  "), TEMPO_ALARME);
+    else
+      printDisplay(F("Tempo ESGOTADO! "), F("  Agua FECHADA  "), TEMPO_ALARME);
+    passoMaquina = mMENU_CAL_FACTOR;
+  }
+  return(true);
 }
 
 //WWWWWWWWWW*********************************************************************************
@@ -79,6 +134,12 @@ void callPulse(void )
 
 void calculaFluxo(float alarmNivel) 
 {
+  // Proteção contra sensor de fluxo parado ou enchimento longo demais
+  if (verificaFalhaFluxo())
+    return;
+  if (falhaFluxo != FLUXO_OK && _flag3000ms)
+    bipAlarme();
+
   if (_keyPress) 
   {
     if (_KEY_ESC) 
@@ -106,6 +167,9 @@ void calculaFluxo(float alarmNivel)
       else {
         Npulse = 0;
         _stopCountFlux = !_stopCountFlux;
+        // Ao retomar, recomeça os tempos da proteção
+        if (!_stopCountFlux)
+          iniciaVerificaFluxo();
         digitalWrite(PINO_RELAY1, !_stopCountFlux);  
       }
     }

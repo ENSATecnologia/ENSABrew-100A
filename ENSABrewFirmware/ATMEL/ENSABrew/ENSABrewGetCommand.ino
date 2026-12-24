@@ -23,7 +23,8 @@
 void replyCommand(int type, byte cmd, JsonObject dataObject) 
 {
   JsonObject replyObject;
-  if(_derrubaMalte) 
+  // O envio de receitas (0x01) pode levar ao STANDBY, então é recusado com processo em andamento
+  if(_derrubaMalte || (cmd == 0x01 && processoEmAndamento())) 
   {
     code = F("E14");
     setJsonData(type, cmd);
@@ -60,7 +61,9 @@ void replyCommand(int type, byte cmd, JsonObject dataObject)
         getIdModule(/*type, cmd, dataObject*/);
         break;
       default:
-        passoMaquina = mSTANDBY;
+        // Não abandona um processo em andamento por comando desconhecido
+        if(!processoEmAndamento())
+          passoMaquina = mSTANDBY;
         code = F("E9"); // replyCommand: Unknown
         break;
     }

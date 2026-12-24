@@ -33,6 +33,15 @@ O repositorio reune firmware, bibliotecas, protocolo, projeto mecanico, PCB e lo
 - As rotinas de display e relogio reduziram copias desnecessarias de `String` nos caminhos mais usados.
 - A arvore `ENSABrewBuffaloBeer/` segue documentada como legado, para evitar manutencao dupla.
 
+### Protecoes de aquecimento e enchimento
+
+- O SSR so pode ficar ligado na brassagem, na fervura e na espera da adicao de lupulo. Em qualquer outra tela (fim, avanco com DIREITA, menus, espera) ele e desligado, assim como o rele de agua fora da tela de enchimento.
+- Sensor solto, em curto ou fora de 0 a 110 C por 2 s: o aquecimento desliga, o tempo da etapa para e a tela mostra `Falha no SENSOR`. Aquecendo 10 min sem subir 2 C (abaixo de 95 C), mostra `Temp. NAO SOBE`. ENTER continua a etapa (com o sensor respondendo) e ESC aborta.
+- Enchimento: a agua fecha apos 15 s sem pulso do sensor de fluxo (`SEM FLUXO!`) ou ao passar do tempo do volume pedido a 2 L/min (`Tempo ESGOTADO!`). ENTER continua e ESC sai. Na calibracao, volta ao menu sem alterar o fator.
+- Com brassagem em andamento ou agua aberta, comandos do APP que mudariam a etapa, a receita ou o controle do aquecimento sao recusados com `E14`. Conexao, tecla virtual, solenoides, fator de calibracao e tempos de envio continuam aceitos ate a queda do malte; depois dela, so a tecla virtual, como antes.
+- O PID, quando habilitado, atua so na brassagem, com o alvo do patamar atual e os ganhos da configuracao. A sintonia ainda precisa de ensaio com a panela.
+- Os limites estao em `ENSABrew.ino` ("Limites de seguranca") e ainda precisam ser confirmados em bancada. As protecoes nao substituem um termostato fisico de seguranca.
+
 ### Ajustes adicionais que ainda valem
 
 - Reduzir o uso de `String` nas rotinas de receita e nas comparacoes de nome ainda espalhadas pelo firmware.
@@ -83,6 +92,15 @@ This repository gathers firmware, libraries, protocol, mechanical project, PCB a
 - The Node.js logger now handles line-based framing and a bounded buffer to reduce partial-read errors.
 - Display and clock routines now avoid unnecessary `String` copies in the most-used paths.
 - The `ENSABrewBuffaloBeer/` tree remains documented as legacy to avoid maintaining two active code paths.
+
+### Heating and filling protections
+
+- The SSR may only be on during mashing, boiling and the hop-addition wait. On any other screen (end, skip with RIGHT, menus, standby) it is turned off, and so is the water relay outside the filling screen.
+- Sensor open, shorted or outside 0 to 110 C for 2 s: heating turns off, the step timer pauses and the screen shows `Falha no SENSOR`. Heating for 10 min without rising 2 C (below 95 C) shows `Temp. NAO SOBE`. ENTER resumes the step (once the sensor responds) and ESC aborts.
+- Filling: the water closes after 15 s without a flow-sensor pulse (`SEM FLUXO!`) or past the time needed for the requested volume at 2 L/min (`Tempo ESGOTADO!`). ENTER resumes and ESC leaves. During calibration it returns to the menu without changing the factor.
+- While brewing or with the water open, APP commands that would change the step, the recipe or the heating control are refused with `E14`. Connection, virtual key, solenoids, calibration factor and send intervals are still accepted until the malt drop; after it, only the virtual key, as before.
+- When enabled, the PID acts only while mashing, using the current step target and the configured gains. Tuning still needs a test with the kettle.
+- The limits are in `ENSABrew.ino` ("Limites de seguranca") and still need bench confirmation. These protections do not replace a physical safety thermostat.
 
 ### Additional code improvements worth doing
 

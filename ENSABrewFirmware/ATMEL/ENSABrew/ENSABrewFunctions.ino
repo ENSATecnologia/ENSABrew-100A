@@ -27,21 +27,38 @@ void controlTemperatureTasks(void )
   if (_readTemperature) 
   {
     _readTemperature = false;
-    for (register uint16_t i = 1; i < configGeral.sampleTemperature; i++)
-      filtroTemperatura[i] = filtroTemperatura[i - 1];
-    filtroTemperatura[0] = thermistor.getTemp();
-    mediaTemperature = 0;
-    for (register uint16_t j = 0; j < configGeral.sampleTemperature; j++)
-      mediaTemperature += filtroTemperatura[j];  //somatório das amostras
-    mediaTemperature /= configGeral.sampleTemperature; //média dos valores
+    float leitura = thermistor.getTemp();
+
+    // Leitura plausível (NaN não passa em nenhuma das comparações)
+    if (leitura >= TEMP_MIN_SENSOR && leitura <= TEMP_MAX_SENSOR)
+    {
+      // Se o sensor voltou de uma falha, recomeça a média com a leitura atual
+      if (contaFalhaSensor >= LEITURAS_FALHA_SENSOR)
+        for (register uint16_t i = 0; i < configGeral.sampleTemperature; i++)
+          filtroTemperatura[i] = leitura;
+      contaFalhaSensor = 0;
+
+      for (register uint16_t i = 1; i < configGeral.sampleTemperature; i++)
+        filtroTemperatura[i] = filtroTemperatura[i - 1];
+      filtroTemperatura[0] = leitura;
+      mediaTemperature = 0;
+      for (register uint16_t j = 0; j < configGeral.sampleTemperature; j++)
+        mediaTemperature += filtroTemperatura[j];  //somatório das amostras
+      mediaTemperature /= configGeral.sampleTemperature; //média dos valores
+    }
+    // Leitura inválida não entra na média; se persistir, a temperatura fica "sem sensor" (NaN)
+    else if (contaFalhaSensor < LEITURAS_FALHA_SENSOR)
+    {
+      contaFalhaSensor++;
+      if (contaFalhaSensor >= LEITURAS_FALHA_SENSOR)
+        mediaTemperature = NAN;
+    }
   }
   
   // ----------------------------------------------------------------
   // Rotina de controle - PID
 
-  // Se o PID estiver habilitado
-  if(configGeral.statusPID == _ENABLE)
-    controlPIDTasks();
+  controlPIDTasks();
 
   // ----------------------------------------------------------------
   // Rotina de envio
@@ -568,6 +585,22 @@ void loadMsgChangeTimer(void )
 
 void controlPIDTasks(void )
 {
-  Input = mediaTemperature; myPID.Compute();
-  Timer3.pwm(PINO_SSR, Output, TIMER3);
+  // O PID só trabalha na brassagem; fora dela fica parado e zerado
+  if (configGeral.statusPID != _ENABLE || passoMaquina != mLOOP_BRASSAGEM || 
+      falhaAquecimento != AQUECIMENTO_OK || isnan(mediaTemperature))
+  {
+    myPID.SetMode(MANUAL);
+    Output = 0;
+    return;
+  }
+
+  // Alvo do patamar atual e ajustes salvos na configuração
+  Input = mediaTemperature;
+  Setpoint = patamar[numPatamar].temperaturaMax;
+  myPID.SetOutputLimits(0, MAX_SAIDA_PID);
+  myPID.SetTunings(configGeral.kpPID, configGeral.kiPID, configGeral.kdPID);
+  myPID.SetMode(AUTOMATIC);
+
+  // Aqui só calcula: quem aciona o SSR é "disparaAquecimento"
+  myPID.Compute();
 }
