@@ -95,6 +95,9 @@ uint8_t executaMenu(uint8_t prTamanhoMax)
     _refreshDisplay = false;
     _rewriteDisplay = true;
   }
+
+  // Nenhuma opção escolhida ("_analisaOpcMenu" continua falso)
+  return posicaoMenu;
 }
 
 //WWWWWWWWWW*********************************************************************************

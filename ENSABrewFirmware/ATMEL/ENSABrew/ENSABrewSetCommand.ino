@@ -109,8 +109,7 @@ void requestCommand(int type, byte cmd, JsonObject dataObject)
         break;
 
       case 0x0C:
-        remoteSolenoidAction(dataObject);
-        responseRemoteControl(cmd);
+        respondeConfigRemota(type, cmd, remoteSolenoidAction(dataObject));
         break;
 
       case 0x0D:
@@ -284,29 +283,41 @@ void setIdModule(JsonObject dataObject)
 // Data  : 03/01/2019 10:30
 //WWWWWWWWWW*********************************************************************************
 
-void remoteSolenoidAction(JsonObject dataObject) 
+boolean remoteSolenoidAction(JsonObject dataObject) 
 {
   // Verifica o solenóide à sofrer a ação
-  boolean auxSolenoid = dataObject[F("solenoid")].as<int>(); 
+  long auxSolenoid = dataObject[F("solenoid")].as<long>(); 
+  if(auxSolenoid != SOLENOID1 && auxSolenoid != SOLENOID2)
+    return(false);
 
   // Pino de acionamento do solenoid
-  register uint8_t auxSolenoidPin;
-  if(auxSolenoid == SOLENOID1)
-    auxSolenoidPin = PINO_SOLENOIDE1;
-  else if(auxSolenoid == SOLENOID2)
-    auxSolenoidPin = PINO_SOLENOIDE2;
+  uint8_t auxSolenoidPin = (auxSolenoid == SOLENOID1) ? PINO_SOLENOIDE1 : PINO_SOLENOIDE2;
 
-  // Verifica o tipo de temporizador
-  timerTypeSolenoid[auxSolenoid] = dataObject[F("timerType")].as<int>(); 
-  // Carrega o temporizador
-  wdtActionSolenoid[auxSolenoid] = dataObject[F("operatingTime")].as<int>();
-  
-  if(dataObject[F("action")].as<int>() == HIGH)
-    digitalWrite(auxSolenoidPin, HIGH);
-
-  else if(dataObject[F("action")].as<int>() == LOW)
+  // Desligar vale sempre, com qualquer tempo
+  long auxAction = dataObject[F("action")].as<long>();
+  if(auxAction == LOW)
+  {
     digitalWrite(auxSolenoidPin, LOW);
-  
+    wdtActionSolenoid[auxSolenoid] = 0;
+    return(true);
+  }
+
+  // O temporizador tem 8 bits: 256 virava 0 e deixava a saída ligada sem tempo, e um tipo 
+  // desconhecido nunca contava. Tempo 0 é o acionamento sem temporização do protocolo
+  long auxTime = dataObject[F("operatingTime")].as<long>();
+  long auxTimerType = dataObject[F("timerType")].as<long>();
+  if(auxAction != HIGH || auxTime < 0 || auxTime > 255 ||
+     auxTimerType < TIMER_IN_MILISECONDS || auxTimerType > TIMER_IN_MINUTES)
+    return(false);
+
+  // Tipo, tempo e saída mudam juntos: a interrupção não pode contar no meio da troca
+  uint8_t auxSREG = SREG;
+  cli();
+  timerTypeSolenoid[auxSolenoid] = auxTimerType; 
+  wdtActionSolenoid[auxSolenoid] = auxTime;
+  digitalWrite(auxSolenoidPin, HIGH);
+  SREG = auxSREG;
+  return(true);
 }
 
 //WWWWWWWWWW*********************************************************************************

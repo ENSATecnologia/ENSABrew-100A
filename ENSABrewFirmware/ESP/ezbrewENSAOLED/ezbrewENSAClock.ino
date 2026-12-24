@@ -250,4 +250,6 @@ byte getClock(String parametro)
     return(mes.toInt());
   else if(parametro == F("ano"))
     return(ano.toInt());
+
+  return(0);
 }

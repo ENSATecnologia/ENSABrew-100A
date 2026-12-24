@@ -15,6 +15,26 @@
 //*******************************************************************************************
 
 //WWWWWWWWWW*********************************************************************************
+// Função: tempoTotalEtapa - Tempo programado da etapa mais o ajuste manual, em segundos
+// Data  : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+long tempoTotalEtapa(void ) 
+{
+  return(((long)patamar[numPatamar].tempo + valorTempoManual) * 60);
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Função: tempoFervuraEsgotado
+// Data  : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+boolean tempoFervuraEsgotado(void ) 
+{
+  return (contandoTempo() && leTempo(tempoInicial) >= tempoTotalEtapa());
+}
+
+//WWWWWWWWWW*********************************************************************************
 // Função: loopProducao
 // Data  : 04/04/2017 13:45
 //WWWWWWWWWW*********************************************************************************
@@ -27,8 +47,8 @@ void loopProducao(void )
 
   if(passoMaquina != mLOOP_WHIRLPOOL && passoMaquina != mLOOP_DESCANSO)
   {
-    int auxTempoInicial = leTempo(tempoInicial);
-    tempoRestante = (patamar[numPatamar].tempo * 60) + (valorTempoManual * 60) - auxTempoInicial;
+    unsigned int auxTempoInicial = leTempo(tempoInicial);
+    tempoRestante = tempoTotalEtapa() - auxTempoInicial;
     if (auxTempoInicial > 0) 
     {
       if (tempoRestante <= 0) 
@@ -100,11 +120,11 @@ void loopProducao(void )
 
   char auxBufferTempo[17];
 
-  sprintf(tempoAtual, "%02u:%02u", tempoRestante / 60, tempoRestante % 60);
+  sprintf(tempoAtual, "%02u:%02u", (unsigned int)(tempoRestante / 60), (unsigned int)(tempoRestante % 60));
   sprintf(tempoIncremental, "%02u:%02u", auxTempoProximo / 60, auxTempoProximo % 60);
 
-  sprintf(minutoAtual, "%02u", tempoRestante / 60);
-  sprintf(segundoAtual, "%02u", tempoRestante % 60);
+  sprintf(minutoAtual, "%02u", (unsigned int)(tempoRestante / 60));
+  sprintf(segundoAtual, "%02u", (unsigned int)(tempoRestante % 60));
 
   if (passoMaquina == mLOOP_FERVURA) 
   { 
@@ -224,7 +244,7 @@ void loopProducao(void )
 
   else 
   {
-    sprintf(auxBufferTempo, "%02u:%02u", tempoRestante / 60, tempoRestante % 60);
+    sprintf(auxBufferTempo, "%02u:%02u", (unsigned int)(tempoRestante / 60), (unsigned int)(tempoRestante % 60));
     
     if (_sendDataApp && _connectedAPP) 
     {
@@ -342,6 +362,7 @@ void loopBrassagem(void )
     {
       numPatamar++;
       _contaTempo = false;
+      valorTempoManual = 0; // O ajuste manual vale só para o patamar em que foi feito
       _pwmFull = false;
       _loadTimerPwm = false;
       tempoInicial = 0;
@@ -361,6 +382,7 @@ void loopBrassagem(void )
     {
       numPatamar--;
       _contaTempo = false;
+      valorTempoManual = 0; // O ajuste manual vale só para o patamar em que foi feito
       _pwmFull = false;
       _loadTimerPwm = false;
       tempoInicial = 0;
@@ -561,8 +583,10 @@ void executaFervura(void )
   tempoInicial = 0;
   tempoProximo = 0;
   numPatamar = 0;
+  valorTempoManual = 0;
   _contaTempo = false;
-  patamar[0].temperaturaMax = receitaSel.tempFervura;
+  // Alvo acima da ebulição nunca é atingido, e a fervura ficaria ligada sem contar o tempo
+  patamar[0].temperaturaMax = (receitaSel.tempFervura > ALVO_MAX_FERVURA) ? ALVO_MAX_FERVURA : receitaSel.tempFervura;
   patamar[0].tempo = receitaSel.qtdeMinFervura;
   qtdePatamar = 1;
   numAdicao = 0;
@@ -684,8 +708,9 @@ void menuAdicaoFervura(void )
       if(numAdicao >= qtdeAdicao)
         _sairMenuAdicao = true;
       // Se o tempo da adição atual for diferente do tempo da adição anterior, sai do menu
+      // (com o tempo da fervura esgotado as adições restantes já venceram, então pede uma a uma)
       else if(adicaoFervura[numAdicao].tempo != adicaoFervura[numAdicao - 1].tempo)
-        _sairMenuAdicao = true;
+        _sairMenuAdicao = !tempoFervuraEsgotado();
 
       // Se a saída do menu está sinalizada
       if(_sairMenuAdicao)
@@ -703,7 +728,10 @@ void menuAdicaoFervura(void )
   }
   if (_flag3000ms)
     bipAlarme();
-  // O tempo da fervura segue contando pela interrupção ("globalInterruption")
+  // O tempo da fervura segue contando pela interrupção ("globalInterruption"). Ao completar o tempo da 
+  // receita a resistência desliga (ver "etapaAquecimento"); aqui só para a contagem, para ela não dar a volta
+  if (tempoFervuraEsgotado())
+    _contaTempo = false;
 }
 
 //WWWWWWWWWW*********************************************************************************
@@ -1182,9 +1210,10 @@ void desligaAquecimento(void )
 
 boolean etapaAquecimento(void ) 
 {
-  // Únicas etapas em que a resistência pode ficar ligada
+  // Únicas etapas em que a resistência pode ficar ligada. Sem ninguém para confirmar a adição, 
+  // a espera não passa do tempo de fervura da receita
   return (passoMaquina == mLOOP_BRASSAGEM || passoMaquina == mLOOP_FERVURA || 
-          passoMaquina == mADICAO_FERVURA);
+          (passoMaquina == mADICAO_FERVURA && !tempoFervuraEsgotado()));
 }
 
 //WWWWWWWWWW*********************************************************************************
@@ -1237,7 +1266,17 @@ void controlSafetyTasks(void )
   else if (contaFalhaSensor >= LEITURAS_FALHA_SENSOR)
     bloqueiaAquecimento(FALHA_SENSOR);
   else if (aquecimentoSemSubida())
-    bloqueiaAquecimento(FALHA_SUBIDA);
+  {
+    // Fervendo abaixo do alvo (altitude, folga do sensor): conta o tempo, como faria o ENTER. 
+    // Sem isso a resistência ficaria ligada até alguém chegar
+    if (fervuraEsperaAlvo())
+    {
+      bipAtencao();
+      _contaTempo = true;
+    }
+    else
+      bloqueiaAquecimento(FALHA_SUBIDA);
+  }
 }
 
 //WWWWWWWWWW*********************************************************************************
@@ -1252,6 +1291,17 @@ void reiniciaVerificaSubida(void )
 }
 
 //WWWWWWWWWW*********************************************************************************
+// Função: fervuraEsperaAlvo - Na fervura, acima de "DEFAULT_FERVURA", com o tempo ainda parado
+// Data  : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+boolean fervuraEsperaAlvo(void ) 
+{
+  return (passoMaquina == mLOOP_FERVURA && !_contaTempo && valorPwm != RESET && 
+          mediaTemperature >= DEFAULT_FERVURA);
+}
+
+//WWWWWWWWWW*********************************************************************************
 // Função: aquecimentoSemSubida
 // Data  : 24/12/2026
 //WWWWWWWWWW*********************************************************************************
@@ -1261,10 +1311,10 @@ boolean aquecimentoSemSubida(void )
   // Só avalia quando a temperatura deveria subir: potência máxima ou brassagem longe do alvo.
   // A partir de "DEFAULT_FERVURA" a temperatura para de subir mesmo com tudo funcionando
   float difTemp = patamar[numPatamar].temperaturaMax - mediaTemperature;
-  boolean _deveSubir = (valorPwm >= MAX_PWM || 
+  boolean _deveSubir = (valorPwm >= MAX_PWM || fervuraEsperaAlvo() || 
                        (passoMaquina == mLOOP_BRASSAGEM && valorPwm != RESET && difTemp > BANDA_SETPOINT));
 
-  if (!_deveSubir || mediaTemperature >= DEFAULT_FERVURA || 
+  if (!_deveSubir || (mediaTemperature >= DEFAULT_FERVURA && !fervuraEsperaAlvo()) || 
       mediaTemperature >= tempReferencia + SUBIDA_MINIMA) 
   {
     reiniciaVerificaSubida();

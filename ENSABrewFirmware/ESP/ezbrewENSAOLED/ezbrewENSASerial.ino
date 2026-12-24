@@ -63,29 +63,22 @@ void analyzesDataSerial() {
     DeserializationError jsonError = deserializeJson(jsonReceivedBuffer, receivedSerial);
     JsonObject dataSerialJson = jsonReceivedBuffer.as<JsonObject>();
  
-    switch (jsonError) { // https://arduinojson.org/v6/api/misc/deserializationerror/
-      case DeserializationError::Ok:
-        code = F("A1"); // Deserialization succeeded
-        break;
-      case DeserializationError::IncompleteInput:
-        code = F("E1"); // Incomplete Input
-        break;
-      case DeserializationError::InvalidInput:
-        code = F("E2"); // Invalid input
-        break;
-      case DeserializationError::NoMemory:
-        code = F("E3"); // Not enough memory
-        break;
-      case DeserializationError::NotSupported:
-        code = F("E4"); /// Not Supported
-        break;
-      case DeserializationError::TooDeep:
-        code = F("E5"); // Too Deep
-        break;
-      default:
-        code = F("E6"); // Deserialization failed
-        break;
-    }
+    // Compara pelo código: num "switch" o objeto vira verdadeiro ou falso, e todo erro saía como "E1"
+    // https://arduinojson.org/v6/api/misc/deserializationerror/
+    if (jsonError == DeserializationError::Ok)
+      code = F("A1"); // Deserialization succeeded
+    else if (jsonError == DeserializationError::IncompleteInput)
+      code = F("E1"); // Incomplete Input
+    else if (jsonError == DeserializationError::InvalidInput)
+      code = F("E2"); // Invalid input
+    else if (jsonError == DeserializationError::NoMemory)
+      code = F("E3"); // Not enough memory
+    else if (jsonError == DeserializationError::NotSupported)
+      code = F("E4"); // Not Supported
+    else if (jsonError == DeserializationError::TooDeep)
+      code = F("E5"); // Too Deep
+    else 
+      code = F("E6"); // Deserialization failed
     
     int typeCommand = RESET;
     byte command = RESET;

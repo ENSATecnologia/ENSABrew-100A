@@ -209,11 +209,9 @@ String enviaTela(boolean auxSendData)
     // Envia o dado ao APP
     // sendDataAPP(&auxInfoData[0], &telaAtual);
   }
-  else
-  {
-    // Retorna a tela atual
-    return(telaAtual);
-  }
+
+  // Retorna a tela atual
+  return(telaAtual);
 }
 
 //WWWWWWWWWW*********************************************************************************
@@ -275,7 +273,7 @@ void loadTimers(void )
 
 void loadMsgChangeTimer(void ) 
 {
-  #ifdef DISPLAY_LCD_PRL || DISPLAY_LCD_I2C
+  #if(DISPLAY_TYPE == DISPLAY_LCD_PRL || DISPLAY_TYPE == DISPLAY_LCD_I2C)
     // Reinicia o temporizador de troca de mensagens 
     wdtChangeMsg = TIME_CHANGE_MSG; _changeMsg = true;
   #endif

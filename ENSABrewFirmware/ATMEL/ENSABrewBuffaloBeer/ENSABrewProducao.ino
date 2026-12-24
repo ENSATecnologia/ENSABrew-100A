@@ -33,7 +33,7 @@ void loopProducao(void )
   // ------------------------------------------------------------------------------------- //
   // Calcula o tempo restante
 
-  tempoRestante = (patamar[numPatamar].tempo * 60) + (valorTempoManual * 60) - tempoInicial;
+  tempoRestante = ((long)patamar[numPatamar].tempo + valorTempoManual) * 60 - tempoInicial;
 
   // Se estiver no patamar, controla o envio de acordo com o tempo
   if(statusFase == PATAMAR)
@@ -107,9 +107,9 @@ void loopProducao(void )
     char tempoAtual[7];
     
     if((tempoRestante/60) > 100)
-      sprintf(tempoAtual, "%03u:%02u", tempoRestante / 60, tempoRestante % 60);
+      sprintf(tempoAtual, "%03u:%02u", (unsigned int)(tempoRestante / 60), (unsigned int)(tempoRestante % 60));
     else
-      sprintf(tempoAtual, "%02u:%02u", tempoRestante / 60, tempoRestante % 60);
+      sprintf(tempoAtual, "%02u:%02u", (unsigned int)(tempoRestante / 60), (unsigned int)(tempoRestante % 60));
     
     // Carrega as mensagens
     String auxString[2]; auxString[0].reserve(16); auxString[1].reserve(16);

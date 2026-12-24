@@ -128,7 +128,7 @@
 #define DEFAULT_TEMP_PATAMAR     25       // DEFAULT TEMPERATURA PATAMAR
 
 #define MAX_PATAMAR              30       // máximo número de PATAMARES desejado
-#define MAX_TEMPERATURA_PATAMAR  255      // Temperatura máxima desejada no PATAMAR
+#define MAX_TEMPERATURA_PATAMAR  100      // Temperatura máxima desejada no PATAMAR
 #define MAX_MINUTO_PATAMAR       300      // Tempo máximo desejado no PATAMAR
 
 #define MIN_OFFSET_TEMP			 -10
@@ -361,7 +361,7 @@ boolean _contaTempo = false;
 
 byte numPatamar;
 byte qtdePatamar;
-int tempoInicial;
+unsigned int tempoInicial; // Sem sinal: um patamar somado ao tempo manual passa de 32767 s
 int tempoProximo;
 
 byte statusFase;
@@ -384,7 +384,7 @@ int tempoInicialVelocidade = 0;
 float grauPorMinuto = 0;
 float temperaturaFloatInicial = 0;
 
-int tempoRestante = 0;
+long tempoRestante = 0;
 
 // ----------------------------------------------------------------------- //
 // SetPoint
@@ -501,7 +501,6 @@ float volumeDigitado;
 float flow = 0.0;
 float milli = 0.0;
 float liters = 0.0;
-float alarmNivel = 0;
 
 uint8_t wdtResetFluxo;
 boolean _flagResetFluxo;

@@ -673,6 +673,12 @@ void carregaReceitas()
     if (qtdeReceita >= MAX_RECEITA)
       qtdeReceita = MAX_RECEITA;
     menuReceita[auxInd + 1] = "(" + String(receita.codigo + 1) + ")" + String(receita.nome);
+    // Receita gravada quando o menu ia até 255: alvo acima da ebulição nunca é atingido
+    for (register uint8_t ind = 0; ind < MAX_PATAMAR; ind++) 
+    {
+      if (receita.patamar[ind].temperaturaMax > MAX_TEMPERATURA_PATAMAR)
+        receita.patamar[ind].temperaturaMax = MAX_TEMPERATURA_PATAMAR;
+    }
     regReceita[auxInd] = receita;
   }
   enableInterrupts(); // Enable interrupts

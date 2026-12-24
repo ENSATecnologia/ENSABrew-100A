@@ -50,12 +50,18 @@ O repositorio reune firmware, bibliotecas, protocolo, projeto mecanico, PCB e lo
 
 ### Agua, fervura e receitas pelo APP
 
+- Espera da adicao de lupulo sem ninguem para confirmar: o aquecimento desliga quando termina o tempo de fervura da propria receita. As adicoes pendentes continuam sendo pedidas, uma a uma, com o aquecimento desligado.
+- Alvo da fervura acima de 100 C, aceito pelo protocolo ate 200 C, e tratado como 100 C: a agua nao passa disso e o tempo da fervura nunca comecava. A receita gravada nao muda. Se mesmo assim o alvo nao for atingido (altitude, folga do sensor), o tempo comeca sozinho apos 10 min acima de 95 C sem subir 2 C, como se ENTER fosse apertado.
+- O ajuste manual de tempo de uma etapa nao passa mais para a etapa seguinte nem para a fervura, e etapas longas (acima de 546 min) nao terminam antes da hora.
+- Falta de energia da rede: so e avisada quando a entrada `AC` fica 50 ms sem nenhum pulso. O detector da placa da um pulso por ciclo, 2 a 3 nesse tempo, e a contagem antiga dava aviso falso.
 - Cada enchimento conta os litros a partir do zero. A calibracao automatica usava a razao invertida: **quem calibrou pelo `Auto Ajuste` precisa calibrar de novo**. Fator fora de 1 a 10 e recusado e o atual e mantido.
 - Durante a espera da adicao de lupulo o tempo da fervura conta uma vez por segundo (antes contava em dobro), e uma adicao que vence durante a espera e pedida em seguida.
 - Na retomada com todos os patamares concluidos, o equipamento vai para a pergunta da fervura. Voltar da fervura com ESQUERDA usa os alvos da propria receita, tambem quando ela foi iniciada pelo APP.
 - Receitas pelo APP: criar, editar e apagar atuam na receita pedida, e a parte 1 (`tempPatamar`) sempre inicia uma nova recepcao. Partes fora de ordem ou valores fora dos limites do menu respondem `E2`; indice inexistente responde `E12`.
 - `maxPatamar`, `setPWM` e fator de calibracao fora da faixa respondem `E2` e mantem o valor atual.
-- Pacotes de 256 a 511 bytes agora sao recebidos inteiros. A parte 1 com mais de 5 patamares ainda nao cabe na memoria reservada para o JSON e e descartada sem resposta.
+- Pacotes de 256 a 511 bytes agora sao recebidos inteiros. A parte 1 com ate 10 patamares, o maximo do protocolo, cabe na memoria reservada para o JSON.
+- Pacote JSON ilegivel responde o codigo de erro previsto no protocolo (`E1` a `E6`); antes era descartado sem resposta.
+- Solenoides pelo APP: `operatingTime` vai de 0 a 255 e `timerType` de 0 a 2; fora disso, ou com solenoide ou acao inexistente, responde `E2` e nada liga. Antes, 256 virava 0 e a valvula ficava aberta sem prazo. Com `operatingTime` 0 ela continua abrindo sem prazo, ate a ordem de fechar.
 
 ### Ajustes adicionais que ainda valem
 
@@ -125,12 +131,18 @@ This repository gathers firmware, libraries, protocol, mechanical project, PCB a
 
 ### Water, boil and APP recipes
 
+- Hop-addition wait with nobody to confirm it: heating turns off when the boil time of the recipe itself ends. Pending additions are still requested, one by one, with the heating off.
+- A boil target above 100 C, accepted by the protocol up to 200 C, is handled as 100 C: water does not go past it and the boil timer never started. The stored recipe does not change. If the target is still not reached (altitude, sensor offset), the timer starts by itself after 10 min above 95 C without rising 2 C, as if ENTER had been pressed.
+- The manual time adjustment of one step no longer carries over to the next step or to the boil, and long steps (above 546 min) no longer end early.
+- Mains failure: only reported when the `AC` input has no pulse at all for 50 ms. The board detector gives one pulse per cycle, 2 to 3 in that time, and the old count gave false warnings.
 - Each filling counts liters from zero. Automatic calibration used the inverted ratio: **units calibrated with `Auto Ajuste` must be calibrated again**. A factor outside 1 to 10 is refused and the current one is kept.
 - While waiting for a hop addition the boil timer counts once per second (it used to count twice), and an addition that falls due during the wait is requested right after.
 - When resuming with every mash step already done, the controller goes to the boil prompt. Going back from the boil with LEFT uses the targets of the recipe itself, also when it was started from the APP.
 - APP recipes: create, edit and delete act on the requested recipe, and part 1 (`tempPatamar`) always starts a new transfer. Parts out of order or values outside the menu limits answer `E2`; an unknown index answers `E12`.
 - `maxPatamar`, `setPWM` and calibration factor out of range answer `E2` and keep the current value.
-- Packets from 256 to 511 bytes are now received whole. Part 1 with more than 5 mash steps still does not fit the memory reserved for the JSON and is dropped without a reply.
+- Packets from 256 to 511 bytes are now received whole. Part 1 with up to 10 mash steps, the protocol maximum, fits the memory reserved for the JSON.
+- An unreadable JSON packet answers the error code defined in the protocol (`E1` to `E6`); it used to be dropped without a reply.
+- Solenoids from the APP: `operatingTime` goes from 0 to 255 and `timerType` from 0 to 2; outside that, or with an unknown solenoid or action, it answers `E2` and nothing turns on. 256 used to become 0 and leave the valve open with no time limit. With `operatingTime` 0 it still opens with no time limit, until told to close.
 
 ### Additional code improvements worth doing
 

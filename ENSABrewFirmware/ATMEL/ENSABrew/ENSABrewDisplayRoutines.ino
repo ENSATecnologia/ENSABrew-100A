@@ -632,10 +632,10 @@ void printFluxo(void )
 	auxString[1] = "Litros: " + String(liters) + "L";
 
 	// Verifica se o nível não está zerado e se o alarme está ativado
-	if ((liters > 0) && (alarmNivel > 0)) 
+	if ((liters > 0) && (volumeDigitado > 0)) 
 	{
 		// Verifica se atingiu o alarme
-		if (liters >= alarmNivel) 
+		if (liters >= volumeDigitado) 
 		{
 			auxString[0] = F(" Alarme Volume  ");
 			auxString[1] = F(" Atingiu Limite!");
@@ -887,7 +887,7 @@ void printEntradaValorGeral(void )
 
 		// Carrega os valores máximos e mínimos
 		stValorMin = String(MIN_TEMPERATURA_FERVURA); 
-		stValorMax = String(MAX_TEMPERATURA_FERVURA);
+		stValorMax = String(ALVO_MAX_FERVURA);
 	}
 
 	else if(passoMaquina == mMAXMIN_FERVURA) 

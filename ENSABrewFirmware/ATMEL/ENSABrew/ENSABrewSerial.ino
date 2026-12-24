@@ -81,34 +81,28 @@ void analyzesDataSerial(void )
   { 
     // https://arduinojson.org/v5/faq/how-to-reuse-a-jsonbuffer/
     _newDataSerial = false;
-    StaticJsonDocument<JSON_OBJECT_SIZE(7) + 128> jsonReceivedBuffer;
+    // Maior pacote: parte 1 da receita, com 11 campos, número e nome da receita e os dois vetores 
+    // de patamares. Os textos ficam em "receivedSerial"; os 128 bytes são folga para campos a mais
+    StaticJsonDocument<JSON_OBJECT_SIZE(11) + JSON_ARRAY_SIZE(2) + 2 * JSON_ARRAY_SIZE(MAX_PATAMAR) + 128> jsonReceivedBuffer;
     DeserializationError jsonError = deserializeJson(jsonReceivedBuffer, receivedSerial);
     JsonObject dataSerialJson = jsonReceivedBuffer.as<JsonObject>();
  
-    switch (jsonError) 
-    { // https://arduinojson.org/v6/api/misc/deserializationerror/
-      case DeserializationError::Ok:
-        code = F("A1"); // Deserialization succeeded
-        break;
-      case DeserializationError::IncompleteInput:
-        code = F("E1"); // Incomplete Input
-        break;
-      case DeserializationError::InvalidInput:
-        code = F("E2"); // Invalid input
-        break;
-      case DeserializationError::NoMemory:
-        code = F("E3"); // Not enough memory
-        break;
-      case DeserializationError::NotSupported:
-        code = F("E4"); /// Not Supported
-        break;
-      case DeserializationError::TooDeep:
-        code = F("E5"); // Too Deep
-        break;
-      default:
-        code = F("E6"); // Deserialization failed
-        break;
-    }
+    // Compara pelo código: num "switch" o objeto vira verdadeiro ou falso, e todo erro saía como "E1"
+    // https://arduinojson.org/v6/api/misc/deserializationerror/
+    if (jsonError == DeserializationError::Ok)
+      code = F("A1"); // Deserialization succeeded
+    else if (jsonError == DeserializationError::IncompleteInput)
+      code = F("E1"); // Incomplete Input
+    else if (jsonError == DeserializationError::InvalidInput)
+      code = F("E2"); // Invalid input
+    else if (jsonError == DeserializationError::NoMemory)
+      code = F("E3"); // Not enough memory
+    else if (jsonError == DeserializationError::NotSupported)
+      code = F("E4"); // Not Supported
+    else if (jsonError == DeserializationError::TooDeep)
+      code = F("E5"); // Too Deep
+    else 
+      code = F("E6"); // Deserialization failed
 
     int typeCommand = RESET;
     byte command = RESET;
@@ -123,7 +117,7 @@ void analyzesDataSerial(void )
 
         typeCommand = hexToDec(dataSerialJson[F("typeCmd")]);
         command = hexToDec(dataSerialJson[F("cmd")]);
-        if(typeCommand != 0xFF && command <= 0xFF) 
+        if(typeCommand != 0xFF) 
         {  
           // Garante que o getId seja executado
           const char* auxIdModule = dataSerialJson[F("id")];
@@ -167,6 +161,10 @@ void analyzesDataSerial(void )
         }
       }
     }
+    // Pacote que não pôde ser lido: avisa o APP em vez de descartar em silêncio
+    else 
+      setJsonData(0x00, 0x00);
+
     memset(receivedSerial, 0, sizeof(receivedSerial));
     dataSerialJson.clear();
   }

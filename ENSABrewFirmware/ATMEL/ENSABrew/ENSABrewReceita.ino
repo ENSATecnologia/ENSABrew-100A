@@ -357,7 +357,7 @@ void criacaoDaReceita(void )
     // Se ainda não finalizou a inserção do dado, prossegue com a rotina de inserção
     if(!_endValue)
     entradaValorGeral(prReceita.tempFervura,
-                      MIN_TEMPERATURA_FERVURA, MAX_TEMPERATURA_FERVURA, false);
+                      MIN_TEMPERATURA_FERVURA, ALVO_MAX_FERVURA, false);
 
     // Se já finalizou a inserção do dado
     if (_endValue) 

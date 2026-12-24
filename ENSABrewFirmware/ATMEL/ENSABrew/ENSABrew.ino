@@ -144,7 +144,8 @@
 
 #define MAX_PATAMAR              10       // máximo número de PATAMARES desejado
 #define MAX_TEMPERATURA_PATAMAR  100      // Temperatura máxima desejada no PATAMAR
-#define MAX_TEMPERATURA_FERVURA  200      // Temperatura máxima desejada na FERVURA
+#define MAX_TEMPERATURA_FERVURA  200      // Temperatura máxima da FERVURA aceita do APP (protocolo) e nas receitas já gravadas
+#define ALVO_MAX_FERVURA         DEFAULT_TEMP_FERVURA // Alvo máximo usado na FERVURA: acima disso a água ferve sem nunca atingir
 #define MAX_MINUTO_PATAMAR       300      // Tempo máximo desejado no PATAMAR
 #define MAX_MINUTO_FERVURA       500      // Tempo máximo desejado na FERVURA
 #define MAX_GRAMAS_ADICAO        500      // Gramas máximas de adição de levedura
@@ -409,7 +410,7 @@ volatile boolean _contaTempo = false;
 
 byte numPatamar;
 byte qtdePatamar;
-volatile int tempoInicial;
+volatile unsigned int tempoInicial; // Sem sinal: um patamar somado ao tempo manual passa de 32767 s
 volatile int tempoProximo;
 
 byte statusFase;
@@ -435,7 +436,7 @@ int tempoInicialVelocidade = 0;
 float grauPorMinuto = 0;
 float temperaturaFloatInicial = 0;
 
-int tempoRestante = 0;
+long tempoRestante = 0;
 
 // ----------------------------------------------------------------------- //
 // Temporizadores
@@ -544,7 +545,6 @@ float volumeDigitado;
 float flow = 0.0;
 float milli = 0.0;
 float liters = 0.0;
-float alarmNivel = 0;
 
 uint8_t wdtResetFluxo;
 boolean _flagResetFluxo;
@@ -629,9 +629,9 @@ uint8_t debounceDelay = 100;
 #define TIMER_IN_MINUTES 		2
 
 // Define o tipo do temporizador
-uint8_t timerTypeSolenoid[2] = {TIMER_IN_MILISECONDS, TIMER_IN_MILISECONDS};
+volatile uint8_t timerTypeSolenoid[2] = {TIMER_IN_MILISECONDS, TIMER_IN_MILISECONDS};
 // Temporizador
-uint8_t wdtActionSolenoid[2] = {0, 0};
+volatile uint8_t wdtActionSolenoid[2] = {0, 0};
 
 // ----------------------------------------------------------------------- //
 // Visualização das receitas

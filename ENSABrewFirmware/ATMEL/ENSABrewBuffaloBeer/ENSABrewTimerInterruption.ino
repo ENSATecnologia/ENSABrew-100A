@@ -80,7 +80,9 @@ void globalInterruption(void )
     // Se o envio e leitura do AC estiver desabilitado
     if(configGeral.timeSendReadAC != 0) 
     {
-      if (pulseAC <= 2)
+      // O detector da placa dá um pulso por ciclo (60 por segundo): em 50ms cabem 3, e 2 ainda é 
+      // variação normal de fase. Sem rede não chega nenhum
+      if (pulseAC == 0)
         _faltouAC = true;
       pulseAC = 0;
     }

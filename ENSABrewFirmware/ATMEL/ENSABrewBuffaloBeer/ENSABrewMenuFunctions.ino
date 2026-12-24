@@ -79,6 +79,9 @@ int8_t executaMenu(int prTamanhoMax)
       }
     }
   }
+
+  // Nenhuma opção escolhida ("_analisaOpcMenu" continua falso)
+  return(-1);
 }
 
 //WWWWWWWWWW*********************************************************************************

@@ -180,7 +180,7 @@ void calculaFluxo(float alarmNivel)
   }
   else if(_flagResetFluxo) 
   {
-    uint8_t auxReadADC = analogRead(PINO_TECLADO);
+    int auxReadADC = analogRead(PINO_TECLADO);
     
     /*
       Verifica se o botão ESC não está pressionado, se já soltou,
