@@ -325,3 +325,35 @@ void generalConfigPID (void )
 
 	// ----------------------------------------------------------- //
 }
+
+//WWWWWWWWWW*********************************************************************************
+// Função: configAqueceVazia - Permite ou não aquecer com a panela de cima vazia
+// Data  : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+void configAqueceVazia(void )
+{
+	// Verifica se não está saindo da opção em questão
+	if (_keyPress && (_KEY_LEFT || _KEY_ESC))
+	{
+		stResp = F("_");
+		passoMaquina = mMENU_CONFIGURACAO;
+		return;
+	}
+
+	perguntaSimNao();
+
+	// Se já respondeu
+	if (_endString)
+	{
+		_endString = false;
+		if (stResp == ST_RESP_SIM)
+			configGeral.aqueceVazia = AQUECE_VAZIA_SIM;
+		else
+			configGeral.aqueceVazia = AQUECE_VAZIA_NAO;
+		stResp = F("_");
+		// Armazena a configuração
+		salvaConfigGeral(_CONFIG_MENU);
+		passoMaquina = mMENU_CONFIGURACAO;
+	}
+}

@@ -170,10 +170,17 @@
 #define BANDA_SETPOINT           3.0      // Faixa (C) abaixo do alvo em que a potência é reduzida (ver "setStatusFase")
 #define TEMPO_SEM_SUBIDA         600000UL // Tempo (ms) máximo aquecendo sem a temperatura subir "SUBIDA_MINIMA"
 #define SUBIDA_MINIMA            2.0      // Subida mínima (C) esperada dentro de "TEMPO_SEM_SUBIDA"
+#define LEITURAS_NIVEL           4        // Leituras seguidas (*500ms) sem líquido no mínimo para sinalizar panela vazia
+#define TEMPO_LEITURA_NIVEL      500      // Tempo (ms) entre as leituras do nível mínimo
 #define TEMPO_SEM_FLUXO          15000UL  // Tempo (ms) máximo com a água aberta sem pulso do sensor de fluxo
 #define VAZAO_MINIMA             2        // Vazão mínima (L/min) para calcular o tempo máximo do enchimento
 #define TEMPO_WATCHDOG           WDTO_8S  // Tempo do watchdog - as mensagens de tela seguram o laço por até 2s cada
 #define MAX_SAIDA_PID            1023     // Saída máxima do PID (escala do PWM do TIMER3)
+
+// Opção "Aquecer Vazia", gravada na EEPROM. Só este valor permite aquecer com a panela de cima vazia: 
+// qualquer outro (0xFF nas placas que nunca gravaram a opção) vale como NÃO
+#define AQUECE_VAZIA_NAO         0
+#define AQUECE_VAZIA_SIM         0x5A
 
 #define MIN_ADICAO               0        // MÍNIMO numeros de ADIÇÕES
 #define MIN_MINUTOS_ADICAO       1        // MÍNIMO minutos de ADIÇÕES
@@ -318,6 +325,7 @@ enum passosMaquina
 	mCONFIG_KD_PID	   ,      // Passo mCONFIG_KI_PID da máquina de estado
 	
 	mLIMPA_EEPROM      ,      // Passo LIMPA_EEPROM da máquina de estado
+	mSET_AQUECE_VAZIA  ,      // Passo SET_AQUECE_VAZIA da máquina de estado
 };
 
 // ------------------------------------------------------------------------------------------
@@ -557,6 +565,7 @@ enum tiposFalhaFluxo
 	FLUXO_OK = 0,
 	FLUXO_PARADO,		// Sem pulsos do sensor de fluxo
 	FLUXO_TEMPO,		// Tempo máximo do enchimento esgotado
+	FLUXO_CHEIO,		// Panela de cima no nível máximo
 };
 uint8_t falhaFluxo = FLUXO_OK;
 unsigned long tempoInicioFluxo = 0;
@@ -582,6 +591,7 @@ enum tiposFalhaAquecimento
 	AQUECIMENTO_OK = 0,
 	FALHA_SENSOR,		// Sensor solto, em curto ou fora da faixa
 	FALHA_SUBIDA,		// Aquecendo sem a temperatura subir
+	FALHA_NIVEL,		// Panela de cima sem líquido no nível mínimo
 };
 uint8_t falhaAquecimento = AQUECIMENTO_OK;
 // Guarda se o tempo da etapa estava contando antes da falha
@@ -614,6 +624,10 @@ boolean lastStatePort_2;
 unsigned long lastDebounceTimePort_2;
 
 uint8_t debounceDelay = 100;
+
+// Leituras seguidas sem líquido no nível mínimo (sensor 1, panela de cima)
+uint8_t contaNivelVazio = 0;
+unsigned long tempoLeituraNivel = 0;
 
 //boolean _auxStatePort_1;
 //boolean _auxStatePort_2;
@@ -730,6 +744,8 @@ struct ConfigGeral
   char senhaMaster[5];
   char senhaUser[5];
   char idModule[10];
+
+  uint8_t aqueceVazia = AQUECE_VAZIA_NAO; // Permite aquecer com a panela de cima vazia (ver "AQUECE_VAZIA_SIM")
 };
 
 // ------------------------------------------------------------------------------------------
@@ -809,10 +825,12 @@ const char stSetSampleTemp[] PROGMEM = "Media do Sensor";
 const char stTempoEnvio[] PROGMEM = "Tempos de Envio";
 const char stCalibracao[] PROGMEM = "Calibrar Volume";
 const char stResetDefault[] PROGMEM = "Reset Default";
+const char stAqueceVazia[] PROGMEM = "Aquecer Vazia";
 const char stAjustarData[] PROGMEM = "Data e Hora";
 const char* const menuConfig[] PROGMEM = {stVoltar, stMaxPatamar, stGrauPorMinuto, 
 	                                      stPwmSetpoint, stConfigPID, stSetSampleTemp, 
-	                                      stTempoEnvio, stCalibracao, stResetDefault};
+	                                      stTempoEnvio, stCalibracao, stResetDefault,
+	                                      stAqueceVazia};
 
 // Tamanho do menu em questão
 #define LENGTH_MENU_CONFIGURACAO	(sizeof(menuConfig)/sizeof(menuConfig[0]))
@@ -1232,6 +1250,12 @@ void stateMachine()
       	
       	break;
 
+    case mSET_AQUECE_VAZIA:
+    	
+    	configAqueceVazia();
+      	
+      	break;
+
     default: break;
   }
 
@@ -1329,6 +1353,7 @@ void machineDisplay()
 		break;
 
     case mLIMPA_EEPROM:
+    case mSET_AQUECE_VAZIA:
     case mAPAGA_RECEITA:
     case mCONTINUA_PRODUCAO:
       

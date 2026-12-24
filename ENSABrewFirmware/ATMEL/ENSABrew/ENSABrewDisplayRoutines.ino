@@ -647,6 +647,8 @@ void printFluxo(void )
 	{
 		if (falhaFluxo == FLUXO_PARADO)
 			auxString[0] = F("   SEM FLUXO!   ");
+		else if (falhaFluxo == FLUXO_CHEIO)
+			auxString[0] = F(" Panela CHEIA!  ");
 		else
 			auxString[0] = F("Tempo ESGOTADO! ");
 
@@ -671,6 +673,8 @@ void printFalhaAquecimento(void )
 	String auxString[2];
 	if (falhaAquecimento == FALHA_SENSOR)
 		auxString[0] = F("Falha no SENSOR ");
+	else if (falhaAquecimento == FALHA_NIVEL)
+		auxString[0] = F(" Panela VAZIA!  ");
 	else
 		auxString[0] = F(" Temp. NAO SOBE ");
 
@@ -679,6 +683,9 @@ void printFalhaAquecimento(void )
 	// ENTER só é aceito com o sensor respondendo
 	else if (contaFalhaSensor != 0)
 		auxString[1] = F("Verifique o cabo");
+	// ... e com líquido no nível mínimo
+	else if (panelaVazia())
+		auxString[1] = F("Verifique nivel ");
 	else
 		auxString[1] = F("ENTER=Continuar ");
 
@@ -1424,6 +1431,24 @@ void printSimNao(void )
 
 		#endif
 
+	}
+
+	else if(passoMaquina == mSET_AQUECE_VAZIA)
+	{
+		#if(DISPLAY_TYPE == DISPLAY_LCD_PRL || DISPLAY_TYPE == DISPLAY_LCD_I2C)
+
+		    // Alterna as mensagens na tela
+		    if (_changeMsg) 
+		    	auxStringDisplay = F("Aquecer c/panela");
+		    else
+		    	auxStringDisplay = F("de cima VAZIA?  ");
+
+		#elif(DISPLAY_TYPE == DISPLAY_OLED)
+
+			auxStringDisplay = String(F("Aquecer c/panela\n")) +
+							   String(F("de cima VAZIA?  "));
+
+		#endif
 	}
 
 	else if(passoMaquina == mAPAGA_RECEITA)

@@ -51,7 +51,6 @@ void adicionarAgua(void )
   {
     _endValue = false;
     volumeDigitado = valorDigitado;
-    digitalWrite(PINO_RELAY1, HIGH);
     
     wdtResetFluxo = 0;
     _flagResetFluxo = false;
@@ -62,7 +61,21 @@ void adicionarAgua(void )
     
     iniciaVerificaFluxo();
     passoMaquina = mCALCULA_FLUXO;
+    abreAgua();
   }
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Função: abreAgua - Liga o relé da bomba que enche a panela de cima, se ela não estiver cheia
+// Data  : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+void abreAgua(void ) 
+{
+  if (panelaCheia())
+    fechaAguaPorFalha(FLUXO_CHEIO);
+  else
+    digitalWrite(PINO_RELAY1, HIGH);
 }
 
 //WWWWWWWWWW*********************************************************************************
@@ -94,14 +107,25 @@ boolean verificaFalhaFluxo(void )
   // Tempo máximo: volume pedido na vazão mínima esperada
   unsigned long tempoMaxFluxo = (volumeDigitado * 60000UL) / VAZAO_MINIMA;
 
-  if (millis() - tempoUltimoPulso >= TEMPO_SEM_FLUXO)
-    falhaFluxo = FLUXO_PARADO;
+  if (panelaCheia())
+    fechaAguaPorFalha(FLUXO_CHEIO);
+  else if (millis() - tempoUltimoPulso >= TEMPO_SEM_FLUXO)
+    fechaAguaPorFalha(FLUXO_PARADO);
   else if (millis() - tempoInicioFluxo >= tempoMaxFluxo)
-    falhaFluxo = FLUXO_TEMPO;
+    fechaAguaPorFalha(FLUXO_TEMPO);
   else
     return(false);
+  return(true);
+}
 
-  // Fecha a água e pausa a contagem - ENTER retoma, ESC sai
+//WWWWWWWWWW*********************************************************************************
+// Função: fechaAguaPorFalha - Fecha a água e pausa a contagem - ENTER retoma, ESC sai
+// Data  : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+void fechaAguaPorFalha(uint8_t auxFalha) 
+{
+  falhaFluxo = auxFalha;
   digitalWrite(PINO_RELAY1, LOW);
   _stopCountFlux = true;
 
@@ -112,11 +136,12 @@ boolean verificaFalhaFluxo(void )
     bipAtencao();
     if (falhaFluxo == FLUXO_PARADO)
       printDisplay(F("   SEM FLUXO!   "), F("  Agua FECHADA  "), TEMPO_ALARME);
+    else if (falhaFluxo == FLUXO_CHEIO)
+      printDisplay(F(" Panela CHEIA!  "), F("  Agua FECHADA  "), TEMPO_ALARME);
     else
       printDisplay(F("Tempo ESGOTADO! "), F("  Agua FECHADA  "), TEMPO_ALARME);
     passoMaquina = mMENU_CAL_FACTOR;
   }
-  return(true);
 }
 
 //WWWWWWWWWW*********************************************************************************
@@ -172,9 +197,13 @@ void calculaFluxo(float alarmNivel)
         Npulse = 0;
         _stopCountFlux = !_stopCountFlux;
         // Ao retomar, recomeça os tempos da proteção
-        if (!_stopCountFlux)
+        if (_stopCountFlux)
+          digitalWrite(PINO_RELAY1, LOW);
+        else
+        {
           iniciaVerificaFluxo();
-        digitalWrite(PINO_RELAY1, !_stopCountFlux);  
+          abreAgua();
+        }
       }
     }
   }

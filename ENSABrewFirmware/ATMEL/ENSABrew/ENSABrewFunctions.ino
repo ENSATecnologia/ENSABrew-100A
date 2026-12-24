@@ -471,6 +471,12 @@ String enviaTela(boolean auxSendData)
       opcaoAtual = F("Void");
       break;
 
+    case mSET_AQUECE_VAZIA:
+      telaAtual = F("Aquecer com a panela de cima vazia?");
+      if(opcaoAtual != ST_RESP_SIM && opcaoAtual != ST_RESP_NAO)
+        opcaoAtual = F("Void");
+      break;
+
     case mSET_SAMPLE_TEMP:
       telaAtual = F("Media de Temperatura");
       opcaoAtual = F("Void");

@@ -99,6 +99,9 @@ void leConfigGeral(void )
   }
   else
     migraConfigAntiga();
+  // Opção nunca gravada nesta placa
+  if (configGeral.aqueceVazia != AQUECE_VAZIA_SIM)
+    configGeral.aqueceVazia = AQUECE_VAZIA_NAO;
   enableInterrupts(); // Enable interrupts
 }
 

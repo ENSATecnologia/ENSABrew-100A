@@ -206,6 +206,15 @@ void menuGeneralConfig(void )
     else if (opcMenu == 6) passoMaquina = mMENU_TEMPO_ENVIO;
     else if (opcMenu == 7) passoMaquina = mMENU_CAL_FACTOR;
     else if (opcMenu == 8) passoMaquina = mLIMPA_EEPROM;
+    else if (opcMenu == 9) 
+    {
+      // Começa mostrando a opção atual
+      if (configGeral.aqueceVazia == AQUECE_VAZIA_SIM)
+        stResp = ST_RESP_SIM;
+      else
+        stResp = ST_RESP_NAO;
+      passoMaquina = mSET_AQUECE_VAZIA;
+    }
   }
 }
 

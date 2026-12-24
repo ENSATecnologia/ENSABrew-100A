@@ -1232,6 +1232,21 @@ boolean processoEmAndamento(void )
 }
 
 //WWWWWWWWWW*********************************************************************************
+// Função: causaFalhaAquecimento - Motivo presente agora para manter a resistência desligada
+// Data  : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+uint8_t causaFalhaAquecimento(void ) 
+{
+  if (contaFalhaSensor >= LEITURAS_FALHA_SENSOR)
+    return(FALHA_SENSOR);
+  // Com o sensor de temperatura em dúvida, mantém o motivo que está na tela
+  if (panelaVazia() && contaFalhaSensor == 0)
+    return(FALHA_NIVEL);
+  return(AQUECIMENTO_OK);
+}
+
+//WWWWWWWWWW*********************************************************************************
 // Função: controlSafetyTasks
 // Data  : 24/12/2026
 //WWWWWWWWWW*********************************************************************************
@@ -1256,15 +1271,16 @@ void controlSafetyTasks(void )
     return;
   }
 
+  uint8_t auxCausa = causaFalhaAquecimento();
   if (falhaAquecimento != AQUECIMENTO_OK) 
   {
     desligaAquecimento();
-    // Se o sensor falhar com outro bloqueio na tela, atualiza o motivo
-    if (contaFalhaSensor >= LEITURAS_FALHA_SENSOR)
-      falhaAquecimento = FALHA_SENSOR;
+    // Se surgir outra falha com um bloqueio já na tela, atualiza o motivo
+    if (auxCausa != AQUECIMENTO_OK)
+      falhaAquecimento = auxCausa;
   }
-  else if (contaFalhaSensor >= LEITURAS_FALHA_SENSOR)
-    bloqueiaAquecimento(FALHA_SENSOR);
+  else if (auxCausa != AQUECIMENTO_OK)
+    bloqueiaAquecimento(auxCausa);
   else if (aquecimentoSemSubida())
   {
     // Fervendo abaixo do alvo (altitude, folga do sensor): conta o tempo, como faria o ENTER. 
@@ -1357,8 +1373,8 @@ boolean trataFalhaAquecimento(void )
 
   if (_keyPress) 
   {
-    // Continua a etapa de onde parou, desde que o sensor já esteja respondendo
-    if (_KEY_SELECT && contaFalhaSensor == 0) 
+    // Continua a etapa de onde parou, desde que o sensor já esteja respondendo e haja líquido
+    if (_KEY_SELECT && contaFalhaSensor == 0 && !panelaVazia()) 
     {
       falhaAquecimento = AQUECIMENTO_OK;
       _contaTempo = _contaTempoFalha;
