@@ -23,6 +23,10 @@
 #include "Libraries/TimerThree/TimerThree.cpp"
 #include "Libraries/Thermistor/Thermistor.cpp"
 
+#include <avr/wdt.h>
+
+#define TEMPO_WATCHDOG           WDTO_8S  // Tempo do watchdog - as mensagens de tela seguram o laço por até 2s cada
+
 // ------------------------------------------------------------------------------------------
 // VERSÃO DO FIRMWARE DO SISTEMA - ENSABrewControl
 // ------------------------------------------------------------------------------------------
@@ -1242,6 +1246,9 @@ void setup()
 	stDigitado.reserve(17);
 
 	// --------------- Reserve --------------- //
+
+	// Se o laço principal travar, reinicia com as saídas desligadas
+	wdt_enable(TEMPO_WATCHDOG);
 }
 
 //WWWWWWWWWW*********************************************************************************
@@ -1251,6 +1258,8 @@ void setup()
 
 void loop() 
 {
+  wdt_reset();
+
   if (_flagCheckIncrement && !_keyPress) 
   	checkIncrement();
 

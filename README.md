@@ -43,7 +43,7 @@ O repositorio reune firmware, bibliotecas, protocolo, projeto mecanico, PCB e lo
 - Com brassagem em andamento ou agua aberta, comandos do APP que mudariam a etapa, a receita ou o controle do aquecimento sao recusados com `E14`. Conexao, tecla virtual, solenoides, fator de calibracao e tempos de envio continuam aceitos ate a queda do malte; depois dela, so a tecla virtual, como antes.
 - O PID, quando habilitado, atua so na brassagem, com o alvo do patamar atual e os ganhos da configuracao. A sintonia ainda precisa de ensaio com a panela.
 - O teclado, a serial e a EEPROM nao param mais o TIMER3: a potencia media no SSR passa a ser a pedida, tambem abaixo de 100%.
-- Watchdog de 8 s: se o laco principal travar, o controlador reinicia com as saidas desligadas e volta para a espera. A brassagem pode ser continuada pela receita.
+- Watchdog de 8 s: se o laco principal travar, o controlador reinicia com as saidas desligadas e volta para a espera. A brassagem pode ser continuada pela receita. Vale tambem para a `ENSABrewBuffaloBeer/`.
 - A media do sensor usa de fato a quantidade de amostras do menu `Media do Sensor`. Com 15 amostras a leitura leva cerca de 7 s para acompanhar uma mudanca brusca.
 - `ENSABrewBuffaloBeer/` (legado) recebeu as mesmas protecoes de sensor e de enchimento. Nela o mesmo rele aciona o aquecimento e a agua, e so fica ligado na brassagem ou na tela de enchimento.
 - Os limites estao em `ENSABrew.ino` ("Limites de seguranca") e ainda precisam ser confirmados em bancada. As protecoes nao substituem um termostato fisico de seguranca.
@@ -118,7 +118,7 @@ This repository gathers firmware, libraries, protocol, mechanical project, PCB a
 - While brewing or with the water open, APP commands that would change the step, the recipe or the heating control are refused with `E14`. Connection, virtual key, solenoids, calibration factor and send intervals are still accepted until the malt drop; after it, only the virtual key, as before.
 - When enabled, the PID acts only while mashing, using the current step target and the configured gains. Tuning still needs a test with the kettle.
 - The keypad, serial port and EEPROM no longer stop TIMER3: the average SSR power is now the requested one, also below 100%.
-- 8 s watchdog: if the main loop hangs, the controller restarts with the outputs off and returns to standby. The brew can be resumed from the recipe.
+- 8 s watchdog: if the main loop hangs, the controller restarts with the outputs off and returns to standby. The brew can be resumed from the recipe. The same applies to `ENSABrewBuffaloBeer/`.
 - The sensor average now really uses the number of samples from the `Media do Sensor` menu. With 15 samples the reading takes about 7 s to follow a sudden change.
 - `ENSABrewBuffaloBeer/` (legacy) received the same sensor and filling protections. There, one relay drives both heating and water, and it may only be on while mashing or on the filling screen.
 - The limits are in `ENSABrew.ino` ("Limites de seguranca") and still need bench confirmation. These protections do not replace a physical safety thermostat.

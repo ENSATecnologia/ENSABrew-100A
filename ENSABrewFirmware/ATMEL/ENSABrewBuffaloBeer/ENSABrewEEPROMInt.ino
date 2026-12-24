@@ -238,6 +238,7 @@ void resetEEPROM(void )
   for (uint16_t i = auxIndClearEEPROM; i < EEPROM.length(); i++)
   {
     // Limpa a posição de memória em questão
+    wdt_reset(); // A limpeza completa passa do tempo do watchdog
     EEPROM.write(i, -1);
 
     // Algoritmo para desenhar '*' de avanço do processo de limpeza
