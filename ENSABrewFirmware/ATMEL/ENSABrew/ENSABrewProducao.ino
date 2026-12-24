@@ -27,8 +27,9 @@ void loopProducao(void )
 
   if(passoMaquina != mLOOP_WHIRLPOOL && passoMaquina != mLOOP_DESCANSO)
   {
-    tempoRestante = (patamar[numPatamar].tempo * 60) + (valorTempoManual * 60) - tempoInicial;
-    if (tempoInicial > 0) 
+    int auxTempoInicial = leTempo(tempoInicial);
+    tempoRestante = (patamar[numPatamar].tempo * 60) + (valorTempoManual * 60) - auxTempoInicial;
+    if (auxTempoInicial > 0) 
     {
       if (tempoRestante <= 0) 
       {
@@ -90,6 +91,8 @@ void loopProducao(void )
     }
   }
 
+  int auxTempoProximo = leTempo(tempoProximo);
+
   char tempoAtual[17];
   char tempoIncremental[17];
   char minutoAtual[17];
@@ -98,7 +101,7 @@ void loopProducao(void )
   char auxBufferTempo[17];
 
   sprintf(tempoAtual, "%02u:%02u", tempoRestante / 60, tempoRestante % 60);
-  sprintf(tempoIncremental, "%02u:%02u", tempoProximo / 60, tempoProximo % 60);
+  sprintf(tempoIncremental, "%02u:%02u", auxTempoProximo / 60, auxTempoProximo % 60);
 
   sprintf(minutoAtual, "%02u", tempoRestante / 60);
   sprintf(segundoAtual, "%02u", tempoRestante % 60);
@@ -109,24 +112,24 @@ void loopProducao(void )
     int tempoRestanteAdicao;
 
     if(qtdeAdicao == 0)
-      tempoRestanteAdicao = (receitaSel.qtdeMinFervura * 60) - tempoProximo;
+      tempoRestanteAdicao = (receitaSel.qtdeMinFervura * 60) - auxTempoProximo;
     else if (numAdicao == 0)
-      tempoRestanteAdicao = ((receitaSel.qtdeMinFervura * 60) - (adicaoFervura[numAdicao].tempo * 60)) - tempoProximo;
+      tempoRestanteAdicao = ((receitaSel.qtdeMinFervura * 60) - (adicaoFervura[numAdicao].tempo * 60)) - auxTempoProximo;
     else if (numAdicao < qtdeAdicao)
     {
       if( adicaoFervura[numAdicao - 1].tempo == adicaoFervura[numAdicao].tempo )
-        tempoRestanteAdicao = (adicaoFervura[numAdicao].tempo * 60) - tempoProximo;
+        tempoRestanteAdicao = (adicaoFervura[numAdicao].tempo * 60) - auxTempoProximo;
       else
-        tempoRestanteAdicao = ((adicaoFervura[numAdicao - 1].tempo * 60) - (adicaoFervura[numAdicao].tempo * 60)) - tempoProximo;
+        tempoRestanteAdicao = ((adicaoFervura[numAdicao - 1].tempo * 60) - (adicaoFervura[numAdicao].tempo * 60)) - auxTempoProximo;
     }
     else
-      tempoRestanteAdicao = (adicaoFervura[numAdicao - 1].tempo * 60) - tempoProximo;
+      tempoRestanteAdicao = (adicaoFervura[numAdicao - 1].tempo * 60) - auxTempoProximo;
     if (tempoRestanteAdicao <= 0)
       tempoRestanteAdicao = 0;
 
     sprintf(auxBufferTempo, "%02u:%02u", tempoRestanteAdicao / 60, tempoRestanteAdicao % 60);
     sprintf(minutoAtual, "%02u",tempoRestanteAdicao / 60);
-    processaFervura(tempoAtual);
+    processaFervura();
 
     if (_sendDataApp && _connectedAPP) 
     {
@@ -154,7 +157,7 @@ void loopProducao(void )
   { 
     //Whirlpool
     int tempoRestanteWhirlpool;
-    tempoRestanteWhirlpool = (whirlpoolFervura[numWhirlpool].tempo * 60) - tempoProximo;
+    tempoRestanteWhirlpool = (whirlpoolFervura[numWhirlpool].tempo * 60) - auxTempoProximo;
     if (tempoRestanteWhirlpool <= 0)
       tempoRestanteWhirlpool = 0;
 
@@ -189,7 +192,7 @@ void loopProducao(void )
   { 
     //Descanso
     int tempoRestanteDescanso;
-    tempoRestanteDescanso = (descansoFervura[numDescanso].tempo * 60) - tempoProximo;
+    tempoRestanteDescanso = (descansoFervura[numDescanso].tempo * 60) - auxTempoProximo;
     if (tempoRestanteDescanso <= 0)
       tempoRestanteDescanso = 0;
 
@@ -488,6 +491,14 @@ void executaProducao(void )
       }
     }
   }
+  // Retomada com todos os patamares já concluídos: segue para a fervura
+  if (receitaSel.statusBrassagem == _PRODUCAO && numPatamar >= qtdePatamar) 
+  {
+    numPatamar = qtdePatamar - 1;
+    desligaAquecimento();
+    passoMaquina = mMENU_FERVURA;
+    return;
+  }
   if (receitaSel.statusBrassagem < _FERVURA) 
   {
     receitaSel.statusBrassagem = _PRODUCAO; //Em producao
@@ -555,6 +566,7 @@ void executaFervura(void )
   patamar[0].tempo = receitaSel.qtdeMinFervura;
   qtdePatamar = 1;
   numAdicao = 0;
+  avisoAdicao = SEM_AVISO_ADICAO;
   valorPwmManual = MAX_PWM;
   qtdeAdicao = receitaSel.qtdeAdicao;
 
@@ -623,6 +635,10 @@ void loopFervura(void )
       
       qtdePatamar = receitaSel.qtdePatamar;
       numPatamar = qtdePatamar - 1;
+
+      // A fervura usa a posição 0 dos patamares, então recarrega os da receita
+      for (register int ind = 0; ind < qtdePatamar; ind++) 
+        patamar[ind] = receitaSel.patamar[ind];
       
       passoMaquina = mLOOP_BRASSAGEM;
       
@@ -687,12 +703,7 @@ void menuAdicaoFervura(void )
   }
   if (_flag3000ms)
     bipAlarme();
-  if (_flag1000ms) 
-  {
-    _flag1000ms = false;
-    tempoInicial++;
-    tempoProximo++;
-  }
+  // O tempo da fervura segue contando pela interrupção ("globalInterruption")
 }
 
 //WWWWWWWWWW*********************************************************************************
@@ -958,28 +969,20 @@ void loopDescanso(void )
 // Data  : 04/04/2017 13:45
 //WWWWWWWWWW*********************************************************************************
 
-void processaFervura(String prTempoAtual) 
+void processaFervura(void ) 
 { 
-  // "prTempoAtual" - Esse tempo é decrescente!
+  // "tempoRestante" - Esse tempo é decrescente!
   if (numAdicao < qtdeAdicao && contandoTempo()) 
   {
-    char stFervChar[17]; // (adicaoFervura[numAdicao].tempo) + ":00";
-    String stFerv, stPreFerv;
-    if (numAdicao == 0 && adicaoFervura[numAdicao].tempo == receitaSel.qtdeMinFervura)
-      stFerv = prTempoAtual;
-    else 
+    // Compara por "menor ou igual": o segundo exato pode passar durante uma mensagem de tela
+    int tempoAdicao = adicaoFervura[numAdicao].tempo * 60;
+    if (tempoRestante > tempoAdicao && tempoRestante <= tempoAdicao + 60 && avisoAdicao != numAdicao) 
     {
-      sprintf(stFervChar, "%02u:%02u", adicaoFervura[numAdicao].tempo, 0);
-      stFerv = stFervChar;
-      sprintf(stFervChar, "%02u:%02u", adicaoFervura[numAdicao].tempo + 1, 0); // +1 decrescente
-      stPreFerv = stFervChar;
-    }
-    if (prTempoAtual == stPreFerv) 
-    {
+      avisoAdicao = numAdicao;
       bipAtencao();
       printDisplay(F(" Para ADICAO: "), F("   +1 Minuto   "), TEMPO_ALARME);
     }
-    if (prTempoAtual == stFerv) 
+    if (tempoRestante <= tempoAdicao) 
     {
       disparaAquecimento(mediaTemperature);
       tempoProximo = 0;
@@ -1137,7 +1140,8 @@ void executaBrassagemRemota(int type, byte cmd, JsonObject dataObject)
   {
     if (idxReceita <= 1)
       idxReceita = 1;
-    receitaSel = regReceita[idxReceita - 1];
+    idReceitaSel = idxReceita - 1;
+    receitaSel = regReceita[idReceitaSel];
     receitaSel.statusBrassagem = _STOP;
     passoMaquina = mEXECUTA_PRODUCAO;
     code = F("A1"); // Success!

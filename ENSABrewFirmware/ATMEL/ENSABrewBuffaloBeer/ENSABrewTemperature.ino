@@ -39,12 +39,33 @@ void controlTemperatureTasks(void )
     // Reseta a flag de leitura
     _readTemperature = false;
 
-    // Se atingiu o máximo de amostras, reseta o índice
-    if(actualInd >= configGeral.sampleTemperature)
+    float leitura = thermistor.getTemp();
+
+    // Leitura inválida (NaN não passa em nenhuma das comparações) não entra na média: em inteiro
+    // sem sinal ela viraria 0 grau. Se persistir, a temperatura fica "sem sensor" (NaN)
+    if (!(leitura >= TEMP_MIN_SENSOR && leitura <= TEMP_MAX_SENSOR)) 
+    {
+      if (contaFalhaSensor < LEITURAS_FALHA_SENSOR) 
+      {
+        contaFalhaSensor++;
+        if (contaFalhaSensor >= LEITURAS_FALHA_SENSOR)
+          mediaTemperature = NAN;
+      }
+      enableInterrupts(); 
+      return;
+    }
+
+    // Se o sensor voltou de uma falha, recomeça a média com a leitura atual
+    if (contaFalhaSensor >= LEITURAS_FALHA_SENSOR)
+      mediaTemperature = 0;
+    contaFalhaSensor = 0;
+
+    // Se atingiu o máximo de amostras ou se vai preencher o buffer, reseta o índice
+    if(actualInd >= configGeral.sampleTemperature || mediaTemperature == 0)
       actualInd = 0;
 
-    // Realiza a leitura, passando-a para inteiro
-    tempFilter[actualInd] = thermistor.getTemp()*100;
+    // Passa a leitura para inteiro
+    tempFilter[actualInd] = leitura*100;
 
     // Incrementa o índice de leitura
     actualInd++;

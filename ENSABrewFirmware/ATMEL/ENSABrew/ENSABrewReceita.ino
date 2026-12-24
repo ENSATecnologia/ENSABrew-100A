@@ -1527,6 +1527,9 @@ void carregaReceitas()
 
 void mantemReceita(Receita mantemReceita) 
 {
+  // Usa a mesma "prReceita" da recepção remota: descarta a que estiver pela metade
+  contadorPartesReceita = 0;
+
   if ((qtdeReceita >= MAX_RECEITA) && (prOper == _CRIAR_RECEITA)) 
   {
     bipAtencao();
@@ -1562,6 +1565,79 @@ void salvaReceita(Receita prReceita)
   EEPROM.put(ender, prReceita);
   enableInterrupts(); // Enable interrupts
   carregaReceitas();
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Função: faixaValida - Confere o tamanho e os valores de um vetor recebido do APP
+// Data  : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+boolean faixaValida(JsonArray auxArray, uint8_t auxTamanho, int auxMinimo, int auxMaximo) 
+{
+  if (auxArray.size() != auxTamanho)
+    return(false);
+  for (register uint8_t ind = 0; ind < auxTamanho; ind++) 
+  {
+    int auxValor = auxArray[ind].as<int>();
+    if (auxValor < auxMinimo || auxValor > auxMaximo)
+      return(false);
+  }
+  return(true);
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Função: parteReceitaValida - Confere a parte da receita antes de copiar para a memória
+// Data  : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+boolean parteReceitaValida(JsonObject dataObject) 
+{
+  // Mesmos limites do menu
+  if (contadorPartesReceita == 0) 
+  {
+    JsonArray tempPatamar = dataObject[F("tempPatamar")];
+    size_t auxQtde = tempPatamar.size();
+    int auxTemp = dataObject[F("tempFervura")].as<int>();
+    int auxMinutos = dataObject[F("minFervura")].as<int>();
+    return (auxQtde >= MIN_PATAMAR && auxQtde <= MAX_PATAMAR && 
+            faixaValida(tempPatamar, auxQtde, MIN_TEMPERATURA_PATAMAR, MAX_TEMPERATURA_PATAMAR) &&
+            faixaValida(dataObject[F("minPatamar")], auxQtde, MIN_MINUTO_PATAMAR, MAX_MINUTO_PATAMAR) &&
+            auxTemp >= MIN_TEMPERATURA_FERVURA && auxTemp <= MAX_TEMPERATURA_FERVURA &&
+            auxMinutos >= MIN_MINUTO_FERVURA && auxMinutos <= MAX_MINUTO_FERVURA);
+  }
+  else if (contadorPartesReceita == 1) 
+  {
+    JsonArray nomeAdicao = dataObject[F("nomeAdicao")];
+    size_t auxQtde = nomeAdicao.size();
+    // "tempo" da adição tem 8 bits
+    int auxMaxTempo = prReceita.qtdeMinFervura > 255 ? 255 : prReceita.qtdeMinFervura;
+    return (auxQtde <= MAX_ADICAO && 
+            faixaValida(dataObject[F("gramasAdicao")], auxQtde, MIN_GRAMAS_ADICAO, MAX_GRAMAS_ADICAO) &&
+            faixaValida(dataObject[F("minAdicao")], auxQtde, MIN_MINUTOS_ADICAO, auxMaxTempo));
+  }
+  else 
+  {
+    JsonArray minWhirlpool = dataObject[F("minWhirlpool")];
+    int minDescanso = dataObject[F("minDescanso")].as<int>();
+    return (minWhirlpool.size() <= MAX_WHIRLPOOL && 
+            faixaValida(minWhirlpool, minWhirlpool.size(), 0, MAX_MINUTOS_WHIRLPOOL) &&
+            minDescanso >= 0 && minDescanso <= MAX_MINUTOS_DESCANSO);
+  }
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Função: recusaReceitaRemota
+// Data  : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+void recusaReceitaRemota(int type, byte cmd, const __FlashStringHelper* auxCode) 
+{
+  // Descarta as partes já recebidas
+  contadorPartesReceita = 0;
+  passoMaquina = mSTANDBY;
+  code = auxCode;
+  bipAtencao();
+  setJsonData(type, cmd);
 }
 
 //WWWWWWWWWW*********************************************************************************
@@ -1609,8 +1685,43 @@ void criaEditaReceitaRemota(int type, byte cmd, JsonObject dataObject, boolean a
         
     JsonArray nomeReceitaArray = dataObject[F("receita")];
     int idxReceita = nomeReceitaArray[RESET].as<int>();
-    if (prOper == _EDITAR_RECEITA)
-      prReceita = regReceita[idxReceita - 1];
+
+    if (auxPrOper == _EDITAR_RECEITA && (idxReceita < 1 || idxReceita > qtdeReceita)) 
+    {
+      recusaReceitaRemota(type, cmd, F("E12")); // Receita inexistente
+      return;
+    }
+
+    // A parte 1 sempre inicia uma nova recepção, mesmo que a anterior tenha ficado incompleta
+    if (!dataObject[F("tempPatamar")].isNull())
+      contadorPartesReceita = 0;
+    // As outras partes precisam continuar a mesma operação e a mesma receita
+    else if (contadorPartesReceita == 0 || prOper != auxPrOper || 
+             (auxPrOper == _EDITAR_RECEITA && prReceita.codigo != idxReceita - 1)) 
+    {
+      recusaReceitaRemota(type, cmd, F("E2")); // Entrada inválida
+      return;
+    }
+
+    // Não copia nada fora dos tamanhos e faixas da receita
+    if (!parteReceitaValida(dataObject)) 
+    {
+      recusaReceitaRemota(type, cmd, F("E2")); // Entrada inválida
+      return;
+    }
+
+    prOper = auxPrOper;
+    if (contadorPartesReceita == 0) 
+    {
+      // Só na parte 1: recarregar nas outras apagaria o que já foi recebido
+      if (prOper == _EDITAR_RECEITA)
+        prReceita = regReceita[idxReceita - 1];
+      else 
+      {
+        Receita novaReceita;
+        prReceita = novaReceita;
+      }
+    }
     String nomeReceita = nomeReceitaArray[RESET + 1].as<String>();
     nomeReceita.toCharArray(prReceita.nome, MAX_NOME+1);
 
@@ -1659,10 +1770,7 @@ void criaEditaReceitaRemota(int type, byte cmd, JsonObject dataObject, boolean a
 
     if (_nomeExistente) 
     {
-      passoMaquina = mSTANDBY;
-      code = F("E13"); // Nome já existente
-      bipAtencao();
-      setJsonData(type, cmd);
+      recusaReceitaRemota(type, cmd, F("E13")); // Nome já existente
       return;
     }
 
@@ -1730,26 +1838,34 @@ void criaEditaReceitaRemota(int type, byte cmd, JsonObject dataObject, boolean a
     else if (contadorPartesReceita == 2) 
     {
       JsonArray minWhirlpool = dataObject[F("minWhirlpool")];
+      if (!minWhirlpool.isNull()) 
+      {
+        prReceita.qtdeWhirlpool = minWhirlpool.size();
+        for (register int ind = 0; ind < prReceita.qtdeWhirlpool; ind++)
+          prReceita.whirlpool[ind].tempo = minWhirlpool[ind].as<int>();
+      }
 
-      qtdeDescanso = 1;
       uint8_t minDescanso = dataObject[F("minDescanso")].as<int>();
       prReceita.descanso[RESET].tempo = minDescanso;
 
       contadorPartesReceita++; // Recebeu a parte 3 da receita
     }
 
-    // Se é criação de receitas e já recebeu todas as partes da receita, faz os incrementos de índice
     // Se já recebeu todas as partes da receita, salva
+    // (o código e a quantidade de receitas são definidos em "mSALVA_RECEITA")
 
     if (contadorPartesReceita == 3) 
     {
-      if (prOper == _CRIAR_RECEITA && contadorPartesReceita >= 3) 
-      {
-        prReceita.codigo = qtdeReceita;
-        qtdeReceita = qtdeReceita + 1;
-      }
       contadorPartesReceita = 0;
-      regReceita[prReceita.codigo] = prReceita;
+
+      // "mSALVA_RECEITA" salva a partir destas variáveis
+      qtdePatamar = prReceita.qtdePatamar;
+      qtdeAdicao = prReceita.qtdeAdicao;
+      qtdeMinFervura = prReceita.qtdeMinFervura;
+      tempFervura = prReceita.tempFervura;
+      qtdeWhirlpool = prReceita.qtdeWhirlpool;
+      qtdeMinWhirlpool = prReceita.qtdeMinWhirlpool;
+
       passoMaquina = mSALVA_RECEITA;
       code = F("A1"); // Success!
       // bipOK(); // Descomentar para que, a cada receita recebida temos o "bip"
@@ -1786,6 +1902,8 @@ void respondeReceitaRemota(int type, byte cmd, JsonObject dataObject)
   {
     JsonArray idxReceitaArray = dataObject[F("receita")];
     int idxReceita = idxReceitaArray[RESET].as<int>();
+    // Usa a mesma "prReceita" da recepção remota: descarta a que estiver pela metade
+    contadorPartesReceita = 0;
     prReceita = regReceita[idxReceita - 1];
 
     char typeCommandUpper[3];
@@ -1868,6 +1986,13 @@ void apagaReceitaRemota(int type, byte cmd, JsonObject dataObject)
     code = F("E11"); // Empty Memory
     bipAtencao();
   }
+  // Índice inexistente não pode apagar outra receita
+  else if (idxReceita < 1 || idxReceita > qtdeReceita) 
+  {
+    passoMaquina = mSTANDBY;
+    code = F("E12"); // Receita inexistente
+    bipAtencao();
+  }
   else 
   {
     // Reinicia o temporizador de troca de mensagens 
@@ -1875,10 +2000,8 @@ void apagaReceitaRemota(int type, byte cmd, JsonObject dataObject)
 
     passoMaquina = mAPAGA_RECEITA;
     idReceitaSel = idxReceita - 1;
-    if (idReceitaSel <= RESET)
-      idReceitaSel = RESET;
     _endString = true;
-    stResp = F("S");
+    stResp = ST_RESP_SIM;
   }
 
   setJsonData(type, cmd);

@@ -435,6 +435,8 @@ void printDisplay(const String& prMsgLinha1, const String& prMsgLinha2, unsigned
 	{
 		// Carrega o tempo da mensagem
 		wdtTimesDisplay = prTempoMsg;
+		// A espera da mensagem é limitada: cada uma recomeça o tempo do watchdog
+		wdt_reset();
 		do 
 		{
 			#if(DISPLAY_TYPE == DISPLAY_LCD_PRL || DISPLAY_TYPE == DISPLAY_LCD_I2C)
@@ -492,6 +494,8 @@ void printDisplay(const __FlashStringHelper* prMsgLinha1, const __FlashStringHel
 	if(prTempoMsg > 1)
 	{
 		wdtTimesDisplay = prTempoMsg;
+		// A espera da mensagem é limitada: cada uma recomeça o tempo do watchdog
+		wdt_reset();
 		do
 		{
 			#if(DISPLAY_TYPE == DISPLAY_LCD_PRL || DISPLAY_TYPE == DISPLAY_LCD_I2C)

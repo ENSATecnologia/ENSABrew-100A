@@ -182,6 +182,16 @@ void setpointRiseControl(void )
       // Retorna
       return;
     }
+    // Se ainda falta chegar, aquece: com o relé desligado a etapa ficaria presa na RAMPA
+    else if(mediaTemperature < actualTempSetPoint)
+    {
+      // Aciona o relé
+      digitalWrite(PINO_RELAY1, HIGH);
+      // Liga o LED de aquecimento
+      digitalWrite(LED_AMARELO, HIGH);
+      // Retorna
+      return;
+    }
   }
 
   // Se o SetPoint está '0.3°C' mais que o sensor
@@ -434,6 +444,10 @@ void loopBrassagem(void )
       fimProducao(false);
   }
 
+  // Se a produção terminou acima, o controle não pode religar o relé
+  if (passoMaquina != mLOOP_BRASSAGEM)
+    return;
+
   // ----------------------------------// 
   // Loop de produção
 
@@ -557,6 +571,9 @@ void advancePatamar(void )
 
 void fimProducao(boolean auxMoment)
 {
+  // Desliga antes da mensagem de fim, que segura o laço por "TEMPO_ALARME"
+  digitalWrite(PINO_RELAY1, LOW);
+
   // Carrega a quantidade de patamares 
   qtdePatamar = receitaSel.qtdePatamar;
   // //Reseta todos os Patamares
@@ -615,6 +632,123 @@ void desligaAquecimento(void )
 {
   // Desligar
   digitalWrite(PINO_SSR, LOW); 
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Function: controlSafetyTasks
+// Date    : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+void controlSafetyTasks(void ) 
+{
+  // O mesmo relé serve ao aquecimento e à água: só pode ficar ligado na brassagem ou no enchimento
+  if (passoMaquina != mLOOP_BRASSAGEM) 
+  {
+    if (passoMaquina != mCALCULA_FLUXO)
+      digitalWrite(PINO_RELAY1, LOW);
+    falhaAquecimento = AQUECIMENTO_OK;
+    reiniciaVerificaSubida();
+    return;
+  }
+
+  if (falhaAquecimento != AQUECIMENTO_OK) 
+  {
+    digitalWrite(PINO_RELAY1, LOW);
+    // Se o sensor falhar com outro bloqueio na tela, atualiza o motivo
+    if (contaFalhaSensor >= LEITURAS_FALHA_SENSOR)
+      falhaAquecimento = FALHA_SENSOR;
+  }
+  else if (contaFalhaSensor >= LEITURAS_FALHA_SENSOR)
+    bloqueiaAquecimento(FALHA_SENSOR);
+  else if (aquecimentoSemSubida())
+    bloqueiaAquecimento(FALHA_SUBIDA);
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Function: reiniciaVerificaSubida
+// Date    : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+void reiniciaVerificaSubida(void ) 
+{
+  tempReferencia = mediaTemperature;
+  tempoReferencia = millis();
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Function: aquecimentoSemSubida
+// Date    : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+boolean aquecimentoSemSubida(void ) 
+{
+  // Só avalia com o relé ligado. A partir de "DEFAULT_FERVURA" a temperatura 
+  // para de subir mesmo com tudo funcionando
+  if (!digitalRead(PINO_RELAY1) || mediaTemperature >= DEFAULT_FERVURA || 
+      mediaTemperature >= tempReferencia + SUBIDA_MINIMA) 
+  {
+    reiniciaVerificaSubida();
+    return(false);
+  }
+
+  // Acompanha a queda (ex: entrada do malte frio) sem reiniciar o tempo
+  if (mediaTemperature < tempReferencia)
+    tempReferencia = mediaTemperature;
+
+  return (millis() - tempoReferencia >= TEMPO_SEM_SUBIDA);
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Function: bloqueiaAquecimento
+// Date    : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+void bloqueiaAquecimento(uint8_t auxFalha) 
+{
+  digitalWrite(PINO_RELAY1, LOW);
+  desligaLeds();
+  falhaAquecimento = auxFalha;
+
+  // Paralisa o tempo da etapa e a subida do SetPoint enquanto durar a falha
+  _contaTempoFalha = _contaTempo;
+  _contaTempo = false;
+  wtdRiseSetPoint = 0;
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Function: trataFalhaAquecimento
+// Date    : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+boolean trataFalhaAquecimento(void ) 
+{
+  if (falhaAquecimento == AQUECIMENTO_OK)
+    return(false);
+
+  if (_keyPress) 
+  {
+    // Continua a etapa de onde parou, desde que o sensor já esteja respondendo
+    if (_KEY_SELECT && contaFalhaSensor == 0) 
+    {
+      falhaAquecimento = AQUECIMENTO_OK;
+      _contaTempo = _contaTempoFalha;
+      // Na rampa, recomeça a subida a partir da temperatura atual
+      if (statusFase == RAMPA)
+        loadControlSetPoint();
+      reiniciaVerificaSubida();
+      return(true);
+    }
+    // Verifica se é saída do processo de brassagem
+    else if (checkESC()) 
+    {
+      falhaAquecimento = AQUECIMENTO_OK;
+      fimProducao(false);
+      return(true);
+    }
+  }
+  if (_flag3000ms)
+    bipAlarme();
+  return(true);
 }
 
 //WWWWWWWWWW*********************************************************************************

@@ -56,6 +56,10 @@ void adicionarAgua(void )
     wdtResetFluxo = 0;
     _flagResetFluxo = false;
     
+    // Cada enchimento conta a partir do zero
+    flow = 0; liters = 0;
+    milli = 0; Npulse = 0;
+    
     iniciaVerificaFluxo();
     passoMaquina = mCALCULA_FLUXO;
   }
@@ -270,21 +274,27 @@ void sendDataFlux(void )
 // Data  : 19/09/2019 14:46
 //WWWWWWWWWW*********************************************************************************
 
-void adjustCalFactor(float auxAdjustCalFactor, boolean auxTypeAdjust, boolean auxCommand) 
+boolean adjustCalFactor(float auxAdjustCalFactor, boolean auxTypeAdjust, boolean auxCommand) 
 {
-  // Se for ajuste automático, faz o cálculo, sendo auxAdjustCalFactor os litros inseridos
-  if(auxTypeAdjust == _AUTO_ADJUSTMENT)
-    configGeral.calFactor = ((auxAdjustCalFactor * configGeral.calFactor) / liters);
-  // Se for ajuste manual, atualiza o valor diretamente
-  else if(auxTypeAdjust == _MANUAL_ADJUSTMENT)
-    configGeral.calFactor = auxAdjustCalFactor;
+  float auxNovoFator = auxAdjustCalFactor;
 
-  // Fixa o valor máximo em 10
-  if(configGeral.calFactor > 10)
-    configGeral.calFactor = 10;
+  // Se for ajuste automático, faz o cálculo, sendo auxAdjustCalFactor os litros inseridos (reais)
+  // O fator divide os pulsos: se contou menos litros do que o real, ele precisa diminuir
+  if(auxTypeAdjust == _AUTO_ADJUSTMENT)
+    auxNovoFator = ((liters * configGeral.calFactor) / auxAdjustCalFactor);
+  // Se for ajuste manual, fixa no valor máximo
+  else if(auxNovoFator > MAX_CAL_FACTOR)
+    auxNovoFator = MAX_CAL_FACTOR;
+
+  // Fora da faixa (ou sem litros contados) mantém o fator atual
+  if(!(auxNovoFator >= MIN_CAL_FACTOR && auxNovoFator <= MAX_CAL_FACTOR))
+    return(false);
+
+  configGeral.calFactor = auxNovoFator;
   
   // Salva a configuração
   salvaConfigGeral(auxCommand);
+  return(true);
 }
 
 //WWWWWWWWWW*********************************************************************************
@@ -328,10 +338,14 @@ void manualCalFactor(void )
 void autoCalFactor(void )
 {
   // Configura o novo fator
-  adjustCalFactor(volumeDigitado, _AUTO_ADJUSTMENT, _CONFIG_MENU);
-  
+  if (!adjustCalFactor(volumeDigitado, _AUTO_ADJUSTMENT, _CONFIG_MENU)) 
+  {
+    bipAtencao();
+    printDisplay(F("Ajuste RECUSADO "), F(" Fator Mantido  "), TEMPO_ALARME);
+  }
   // Apresenta na tela o novo fator
-  printDisplay(F(" Valor do Fator "), String("Ajustado: " + String(configGeral.calFactor, 1)), TEMPO_CONF+1);
+  else
+    printDisplay(F(" Valor do Fator "), String("Ajustado: " + String(configGeral.calFactor, 1)), TEMPO_CONF+1);
   
   // Retorna ao menu
   passoMaquina = mMENU_CAL_FACTOR;

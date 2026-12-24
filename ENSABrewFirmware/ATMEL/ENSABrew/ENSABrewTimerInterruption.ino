@@ -349,8 +349,8 @@ void globalInterruption(void )
 
 void disableInterrupts(void ) 
 {
+  // O TIMER3 só gera o PWM do SSR, sem interrupção, e não pode parar aqui
   Timer1.detachInterrupt(); // Disable interrupts
-  Timer3.detachInterrupt(); // Disable interrupts
   Timer4.detachInterrupt(); // Disable interrupts
 }
 
@@ -363,7 +363,6 @@ void enableInterrupts(void )
 {
   Timer1.attachInterrupt(globalInterruption);
   // Timer1.start();
-  Timer3.start();
   Timer4.attachInterrupt(buzzerInterruption);
   // Timer4.start();
 }

@@ -218,6 +218,7 @@ void resetEEPROM(void )
   for (uint16_t i = auxIndClearEEPROM; i < EEPROM.length(); i++)
   {
     // Limpa a posição de memória em questão
+    wdt_reset(); // A limpeza completa passa do tempo do watchdog
     EEPROM.write(i, -1);
 
     // Algoritmo para desenhar '*' de avanço do processo de limpeza
@@ -277,6 +278,7 @@ void remoteCleaningEeprom(int type, byte cmd)
   uint8_t auxColuna = 1;
   for (register int i = NETEEPROM_END; i < EEPROM.length(); i++)
   {
+    wdt_reset(); // A limpeza completa passa do tempo do watchdog
     EEPROM.write(i, -1);
     if((i == (256*auxColuna)) || i == 4000)
     {

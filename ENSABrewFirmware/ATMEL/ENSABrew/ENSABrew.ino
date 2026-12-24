@@ -17,6 +17,7 @@
 #include "ENSABrewLibraries/Wire/Wire.cpp"
 #include "ENSABrewLibraries/EEPROM/EEPROM.h"
 #include "ENSABrewLibraries/TimerOne/TimerOne.cpp"
+#include <avr/wdt.h>
 #include "ENSABrewLibraries/Arduino_PID/PID_v1.cpp"
 #include "ENSABrewLibraries/TimerFour/TimerFour.cpp"
 #include "ENSABrewLibraries/ArduinoJson/ArduinoJson.h"
@@ -119,6 +120,8 @@
 #define V_KEY_SELECT             F("ENTER")  // Tecla VIRTUAL ENTER para confirmação
 #define V_KEY_ESC                F("ESC")    // Tecla VIRTUAL para SAIR
 
+#define MIN_PWM_SETPOINT         10       // PWM mínimo do setpoint (em percentual)
+
 #define MIN_PATAMAR              1        // Mínimo número de PATAMARES desejado
 #define MIN_TEMPERATURA_PATAMAR  1        // Temperatura máxima desejada no PATAMAR
 #define MIN_TEMPERATURA_FERVURA  25       // Temperatura máxima desejada na FERVURA
@@ -152,6 +155,7 @@
 
 #define MAX_LITROS				 999	  // Quantidade máxima de litros
 #define MAX_CAL_FACTOR			 10	      // Valor máxim do fator de calibração
+#define MIN_CAL_FACTOR			 1	      // Valor mínimo do fator de calibração
 
 #define DEFAULT_MAX_PATAMAR      7        // máximo número default de PATAMARES desejado
 #define DEFAULT_GRAU_MINUTO      1        // grau por minuto desejado
@@ -167,10 +171,12 @@
 #define SUBIDA_MINIMA            2.0      // Subida mínima (C) esperada dentro de "TEMPO_SEM_SUBIDA"
 #define TEMPO_SEM_FLUXO          15000UL  // Tempo (ms) máximo com a água aberta sem pulso do sensor de fluxo
 #define VAZAO_MINIMA             2        // Vazão mínima (L/min) para calcular o tempo máximo do enchimento
+#define TEMPO_WATCHDOG           WDTO_8S  // Tempo do watchdog - as mensagens de tela seguram o laço por até 2s cada
 #define MAX_SAIDA_PID            1023     // Saída máxima do PID (escala do PWM do TIMER3)
 
 #define MIN_ADICAO               0        // MÍNIMO numeros de ADIÇÕES
 #define MIN_MINUTOS_ADICAO       1        // MÍNIMO minutos de ADIÇÕES
+#define SEM_AVISO_ADICAO         255      // Nenhuma ADIÇÃO avisada ainda
 #define MIN_WHIRLPOOL            0        // MÍNIMO numeros de WHIRLPOOL
 #define MIN_MINUTOS_WHIRLPOOL    1        // MÍNIMO minutos de WHIRLPOOL
 #define MIN_DESCANSO             0        // MÍNIMO numeros de DESCANSO
@@ -330,8 +336,8 @@ enum passosMaquina
 // ----------------------------------------------------------------------- //
 // Máquinas de estado
 
-boolean _atendeMaquina;
-boolean _atendeDisplay;
+volatile boolean _atendeMaquina;
+volatile boolean _atendeDisplay;
 boolean _atendeBuzzer;
 
 volatile uint8_t passoMaquina;
@@ -361,9 +367,9 @@ boolean _KEY_NONE;
 
 boolean _keyTask;
 boolean _keyPress;
-boolean _atendeTeclado;
+volatile boolean _atendeTeclado;
 
-boolean _flagCheckIncrement = false;
+volatile boolean _flagCheckIncrement = false;
 boolean _flagWdtIncrement = false;
 
 uint8_t timeWdtIncrement = 0;
@@ -399,12 +405,12 @@ int qtde;
 int qtdeMin;
 boolean prOper;
 
-boolean _contaTempo = false;
+volatile boolean _contaTempo = false;
 
 byte numPatamar;
 byte qtdePatamar;
-int tempoInicial;
-int tempoProximo;
+volatile int tempoInicial;
+volatile int tempoProximo;
 
 byte statusFase;
 
@@ -421,6 +427,8 @@ boolean _temperaturaMaxEntrou = false;
 String stResp = "_";
 
 boolean _derrubaMalte = false;
+// Última adição que já teve o aviso de "+1 Minuto"
+uint8_t avisoAdicao = SEM_AVISO_ADICAO;
 boolean _loadTimerPwm = false;
 
 int tempoInicialVelocidade = 0;
@@ -443,7 +451,7 @@ uint8_t wdt3000ms = TIMER_3000ms;
 uint8_t wdtDadosBrassagem;
 uint8_t wdtTimesTemperatura = TIME_READ_TEMPERATURE;
 
-int wdtTimesDisplay;
+volatile int wdtTimesDisplay;
 int wdtTimesBlink;
 long wdtPwmFull;
 
@@ -452,11 +460,11 @@ uint8_t wdtSendTemp;
 #define TIME_SEND_READ_AC		1 // (*1sec)
 uint8_t wdtSendReadAC;
 
-boolean _flag50ms;
-boolean _flag1000ms;
-boolean _flag3000ms;
-boolean _pwmFull;
-boolean _sendDataApp;
+volatile boolean _flag50ms;
+volatile boolean _flag1000ms;
+volatile boolean _flag3000ms;
+volatile boolean _pwmFull;
+volatile boolean _sendDataApp;
 
 boolean _msgConvite;
 boolean _msgENSABrew;
@@ -527,7 +535,7 @@ enum auxGeneralCommands
 boolean _faltouAC = false;
 boolean _sendDataAC = false;
 volatile byte pulseAC = 0;
-volatile byte Npulse = 0;
+volatile uint16_t Npulse = 0;
 
 // ----------------------------------------------------------------------- //
 // Contagem de volume 
@@ -557,10 +565,12 @@ unsigned long tempoUltimoPulso = 0;
 // ----------------------------------------------------------------------- //
 // Leitura da temperatura
 
-boolean _readTemperature = false;
+volatile boolean _readTemperature = false;
 unsigned int countTemperature = 0;
 float realTemperature = 0;
 float filtroTemperatura[MAX_SAMPLE_TEMPERATURE];
+// Quantidade de amostras com que o filtro foi preenchido (0 = ainda sem leitura)
+uint8_t amostrasFiltro = 0;
 double mediaTemperature = 0;
 
 // Leituras inválidas seguidas do sensor
@@ -589,7 +599,7 @@ boolean _newDataSerial = false;
 char receivedSerial[DATA_UTIL_SERIAL];
 
 static boolean _recvInProgress = false;
-static uint8_t idx = 0;
+static uint16_t idx = 0;
 volatile char dataChar;
 
 // ----------------------------------------------------------------------- //
@@ -597,11 +607,11 @@ volatile char dataChar;
 
 boolean statePort_1;
 boolean lastStatePort_1;
-uint16_t lastDebounceTimePort_1;
+unsigned long lastDebounceTimePort_1;
 
 boolean statePort_2;
 boolean lastStatePort_2;
-uint16_t lastDebounceTimePort_2;
+unsigned long lastDebounceTimePort_2;
 
 uint8_t debounceDelay = 100;
 
@@ -1397,6 +1407,9 @@ void setup()
 
   passoMaquina = mSTANDBY;
   passoAnterior = passoMaquina;
+
+  // Se o laço principal travar, reinicia com as saídas desligadas
+  wdt_enable(TEMPO_WATCHDOG);
 }
 
 //WWWWWWWWWW*********************************************************************************
@@ -1406,6 +1419,8 @@ void setup()
 
 void loop() 
 {
+  wdt_reset();
+
   if (_flagCheckIncrement && !_keyPress) 
   	checkIncrement();
 

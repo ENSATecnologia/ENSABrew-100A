@@ -15,6 +15,22 @@
 //*******************************************************************************************
 
 //WWWWWWWWWW*********************************************************************************
+// Função: desligaWatchdogInicial
+// Data  : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+// Depois de um reset pelo watchdog ele continua ligado, com o tempo mínimo (15ms). 
+// Desliga antes do "setup" para não reiniciar sem fim
+#ifdef __AVR__
+void desligaWatchdogInicial(void ) __attribute__((naked, used, section(".init3")));
+void desligaWatchdogInicial(void ) 
+{
+  MCUSR = 0;
+  wdt_disable();
+}
+#endif
+
+//WWWWWWWWWW*********************************************************************************
 // Função: startI2c
 // Data  : 04/04/2017 13:45
 //WWWWWWWWWW*********************************************************************************

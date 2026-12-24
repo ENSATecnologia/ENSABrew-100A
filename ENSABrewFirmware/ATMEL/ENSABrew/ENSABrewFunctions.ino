@@ -32,13 +32,18 @@ void controlTemperatureTasks(void )
     // Leitura plausível (NaN não passa em nenhuma das comparações)
     if (leitura >= TEMP_MIN_SENSOR && leitura <= TEMP_MAX_SENSOR)
     {
-      // Se o sensor voltou de uma falha, recomeça a média com a leitura atual
-      if (contaFalhaSensor >= LEITURAS_FALHA_SENSOR)
+      // Na primeira leitura, se mudou a quantidade de amostras ou se o sensor voltou 
+      // de uma falha, recomeça a média com a leitura atual
+      if (contaFalhaSensor >= LEITURAS_FALHA_SENSOR || amostrasFiltro != configGeral.sampleTemperature) 
+      {
+        amostrasFiltro = configGeral.sampleTemperature;
         for (register uint16_t i = 0; i < configGeral.sampleTemperature; i++)
           filtroTemperatura[i] = leitura;
+      }
       contaFalhaSensor = 0;
 
-      for (register uint16_t i = 1; i < configGeral.sampleTemperature; i++)
+      // Desloca de trás para a frente, para não copiar a mesma amostra em todas as posições
+      for (register uint16_t i = configGeral.sampleTemperature - 1; i > 0; i--)
         filtroTemperatura[i] = filtroTemperatura[i - 1];
       filtroTemperatura[0] = leitura;
       mediaTemperature = 0;
@@ -124,13 +129,27 @@ void controlTemperatureTasks(void )
 
 
 //WWWWWWWWWW*********************************************************************************
+// Função: leTempo - Lê um contador da interrupção sem que ele mude no meio da leitura
+// Data  : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+int leTempo(volatile int &auxContador) 
+{
+  uint8_t auxSREG = SREG;
+  cli();
+  int auxTempo = auxContador;
+  SREG = auxSREG;
+  return(auxTempo);
+}
+
+//WWWWWWWWWW*********************************************************************************
 // Função: contandoTempo
 // Data  : 04/04/2017 13:45
 //WWWWWWWWWW*********************************************************************************
 
 boolean contandoTempo(void ) 
 {
-  if (tempoInicial == 0) return false;
+  if (leTempo(tempoInicial) == 0) return false;
   else return true;
 }
 

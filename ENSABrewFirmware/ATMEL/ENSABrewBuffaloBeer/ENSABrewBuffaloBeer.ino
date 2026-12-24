@@ -143,6 +143,16 @@
 #define DEFAULT_PWM              95       // PWM default em percentual
 #define DEFAULT_FERVURA          95       // Temperatura limite para iniciar tempo fervura
 
+// Limites de segurança do aquecimento e do enchimento, os mesmos da versão principal 
+// (premissas - confirmar em bancada)
+#define TEMP_MIN_SENSOR          0        // Leitura mínima plausível do sensor (C) - fio solto lê muito abaixo disso
+#define TEMP_MAX_SENSOR          110      // Leitura máxima plausível do sensor (C) - curto lê muito acima disso
+#define LEITURAS_FALHA_SENSOR    20       // Leituras inválidas seguidas (*100ms) para sinalizar falha do sensor
+#define TEMPO_SEM_SUBIDA         600000UL // Tempo (ms) máximo aquecendo sem a temperatura subir "SUBIDA_MINIMA"
+#define SUBIDA_MINIMA            2.0      // Subida mínima (C) esperada dentro de "TEMPO_SEM_SUBIDA"
+#define TEMPO_SEM_FLUXO          15000UL  // Tempo (ms) máximo com a água aberta sem pulso do sensor de fluxo
+#define VAZAO_MINIMA             2        // Vazão mínima (L/min) para calcular o tempo máximo do enchimento
+
 #define MAX_RECEITA              10        // MAXIMA RECEITA
 #define MAX_NOME                 12       // MAXIMO NOMES (receita = 12)
 #define MAX_ALFABETO             36       // MAXIMA letras do alfabeto
@@ -494,6 +504,17 @@ boolean _flagResetFluxo;
 boolean _auxAdjustCalFactor;
 boolean _stopCountFlux = false;
 
+// Motivo do fechamento da água pela proteção do enchimento
+enum tiposFalhaFluxo
+{
+	FLUXO_OK = 0,
+	FLUXO_PARADO,		// Sem pulsos do sensor de fluxo
+	FLUXO_TEMPO,		// Tempo máximo do enchimento esgotado
+};
+uint8_t falhaFluxo = FLUXO_OK;
+unsigned long tempoInicioFluxo = 0;
+unsigned long tempoUltimoPulso = 0;
+
 // ----------------------------------------------------------------------- //
 // Leitura da temperatura
 
@@ -502,6 +523,23 @@ boolean _readTemperature = false;
 // float realTemperature = 0;
 uint16_t tempFilter[MAX_SAMPLE_TEMPERATURE];
 double mediaTemperature = 0;
+
+// Leituras inválidas seguidas do sensor
+uint8_t contaFalhaSensor = 0;
+
+// Motivo do bloqueio do aquecimento
+enum tiposFalhaAquecimento
+{
+	AQUECIMENTO_OK = 0,
+	FALHA_SENSOR,		// Sensor solto, em curto ou fora da faixa
+	FALHA_SUBIDA,		// Aquecendo sem a temperatura subir
+};
+uint8_t falhaAquecimento = AQUECIMENTO_OK;
+// Guarda se o tempo da etapa estava contando antes da falha
+boolean _contaTempoFalha = false;
+// Referências para verificar se a temperatura está subindo
+float tempReferencia = 0;
+unsigned long tempoReferencia = 0;
 
 Thermistor thermistor(PINO_TERMISTOR);
 
@@ -859,6 +897,13 @@ void stateMachine()
     return;
   _atendeMaquina = false;
 
+  // Com o aquecimento bloqueado por falha, a etapa fica parada até o usuário responder
+  if (trataFalhaAquecimento())
+  {
+    clearKeyPad();
+    return;
+  }
+
   switch (passoMaquina) 
   {
     case mSTANDBY:
@@ -1061,6 +1106,13 @@ void machineDisplay()
   _atendeDisplay = false;
   passoDisplay = passoMaquina;
 
+  // Com o aquecimento bloqueado por falha, mostra somente o motivo
+  if (falhaAquecimento != AQUECIMENTO_OK)
+  {
+    printFalhaAquecimento();
+    return;
+  }
+
   switch (passoDisplay) 
   {
 
@@ -1211,6 +1263,7 @@ void loop()
   // analyzesDataSerial();
 
   controlTemperatureTasks();
+  controlSafetyTasks();
   
   if(configGeral.timeSendReadAC != 0)
   	readAC();

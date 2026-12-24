@@ -40,7 +40,20 @@ O repositorio reune firmware, bibliotecas, protocolo, projeto mecanico, PCB e lo
 - Enchimento: a agua fecha apos 15 s sem pulso do sensor de fluxo (`SEM FLUXO!`) ou ao passar do tempo do volume pedido a 2 L/min (`Tempo ESGOTADO!`). ENTER continua e ESC sai. Na calibracao, volta ao menu sem alterar o fator.
 - Com brassagem em andamento ou agua aberta, comandos do APP que mudariam a etapa, a receita ou o controle do aquecimento sao recusados com `E14`. Conexao, tecla virtual, solenoides, fator de calibracao e tempos de envio continuam aceitos ate a queda do malte; depois dela, so a tecla virtual, como antes.
 - O PID, quando habilitado, atua so na brassagem, com o alvo do patamar atual e os ganhos da configuracao. A sintonia ainda precisa de ensaio com a panela.
+- O teclado, a serial e a EEPROM nao param mais o TIMER3: a potencia media no SSR passa a ser a pedida, tambem abaixo de 100%.
+- Watchdog de 8 s: se o laco principal travar, o controlador reinicia com as saidas desligadas e volta para a espera. A brassagem pode ser continuada pela receita.
+- A media do sensor usa de fato a quantidade de amostras do menu `Media do Sensor`. Com 15 amostras a leitura leva cerca de 7 s para acompanhar uma mudanca brusca.
+- `ENSABrewBuffaloBeer/` (legado) recebeu as mesmas protecoes de sensor e de enchimento. Nela o mesmo rele aciona o aquecimento e a agua, e so fica ligado na brassagem ou na tela de enchimento.
 - Os limites estao em `ENSABrew.ino` ("Limites de seguranca") e ainda precisam ser confirmados em bancada. As protecoes nao substituem um termostato fisico de seguranca.
+
+### Agua, fervura e receitas pelo APP
+
+- Cada enchimento conta os litros a partir do zero. A calibracao automatica usava a razao invertida: **quem calibrou pelo `Auto Ajuste` precisa calibrar de novo**. Fator fora de 1 a 10 e recusado e o atual e mantido.
+- Durante a espera da adicao de lupulo o tempo da fervura conta uma vez por segundo (antes contava em dobro), e uma adicao que vence durante a espera e pedida em seguida.
+- Na retomada com todos os patamares concluidos, o equipamento vai para a pergunta da fervura. Voltar da fervura com ESQUERDA usa os alvos da propria receita, tambem quando ela foi iniciada pelo APP.
+- Receitas pelo APP: criar, editar e apagar atuam na receita pedida, e a parte 1 (`tempPatamar`) sempre inicia uma nova recepcao. Partes fora de ordem ou valores fora dos limites do menu respondem `E2`; indice inexistente responde `E12`.
+- `maxPatamar`, `setPWM` e fator de calibracao fora da faixa respondem `E2` e mantem o valor atual.
+- Pacotes de 256 a 511 bytes agora sao recebidos inteiros. A parte 1 com mais de 5 patamares ainda nao cabe na memoria reservada para o JSON e e descartada sem resposta.
 
 ### Ajustes adicionais que ainda valem
 
@@ -100,7 +113,20 @@ This repository gathers firmware, libraries, protocol, mechanical project, PCB a
 - Filling: the water closes after 15 s without a flow-sensor pulse (`SEM FLUXO!`) or past the time needed for the requested volume at 2 L/min (`Tempo ESGOTADO!`). ENTER resumes and ESC leaves. During calibration it returns to the menu without changing the factor.
 - While brewing or with the water open, APP commands that would change the step, the recipe or the heating control are refused with `E14`. Connection, virtual key, solenoids, calibration factor and send intervals are still accepted until the malt drop; after it, only the virtual key, as before.
 - When enabled, the PID acts only while mashing, using the current step target and the configured gains. Tuning still needs a test with the kettle.
+- The keypad, serial port and EEPROM no longer stop TIMER3: the average SSR power is now the requested one, also below 100%.
+- 8 s watchdog: if the main loop hangs, the controller restarts with the outputs off and returns to standby. The brew can be resumed from the recipe.
+- The sensor average now really uses the number of samples from the `Media do Sensor` menu. With 15 samples the reading takes about 7 s to follow a sudden change.
+- `ENSABrewBuffaloBeer/` (legacy) received the same sensor and filling protections. There, one relay drives both heating and water, and it may only be on while mashing or on the filling screen.
 - The limits are in `ENSABrew.ino` ("Limites de seguranca") and still need bench confirmation. These protections do not replace a physical safety thermostat.
+
+### Water, boil and APP recipes
+
+- Each filling counts liters from zero. Automatic calibration used the inverted ratio: **units calibrated with `Auto Ajuste` must be calibrated again**. A factor outside 1 to 10 is refused and the current one is kept.
+- While waiting for a hop addition the boil timer counts once per second (it used to count twice), and an addition that falls due during the wait is requested right after.
+- When resuming with every mash step already done, the controller goes to the boil prompt. Going back from the boil with LEFT uses the targets of the recipe itself, also when it was started from the APP.
+- APP recipes: create, edit and delete act on the requested recipe, and part 1 (`tempPatamar`) always starts a new transfer. Parts out of order or values outside the menu limits answer `E2`; an unknown index answers `E12`.
+- `maxPatamar`, `setPWM` and calibration factor out of range answer `E2` and keep the current value.
+- Packets from 256 to 511 bytes are now received whole. Part 1 with more than 5 mash steps still does not fit the memory reserved for the JSON and is dropped without a reply.
 
 ### Additional code improvements worth doing
 

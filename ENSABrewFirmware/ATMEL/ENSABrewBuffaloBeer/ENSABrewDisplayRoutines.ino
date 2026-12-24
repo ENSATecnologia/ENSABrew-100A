@@ -504,7 +504,10 @@ void printBoasVindas(void )
 			auxString[0] = F("*ENSABrew-100B*"); 
 		else
 			auxString[0] = F(" ENSABrew-100B "); 
-		auxString[1] = "     " + String((float)(mediaTemperature), 1) + String((char)223) + "C";
+		if(isnan(mediaTemperature))
+			auxString[1] = F("   SEM SENSOR   ");
+		else
+			auxString[1] = "     " + String((float)(mediaTemperature), 1) + String((char)223) + "C";
 
 		_auxWriteDisplay = true;
 	}
@@ -542,6 +545,46 @@ void printFluxo(void )
 			auxString[1] = F(" Atingiu Limite!");
 		}
 	}
+
+	// Se a proteção fechou a água, mostra o motivo
+	if (falhaFluxo != FLUXO_OK) 
+	{
+		if (falhaFluxo == FLUXO_PARADO)
+			auxString[0] = F("   SEM FLUXO!   ");
+		else
+			auxString[0] = F("Tempo ESGOTADO! ");
+
+		if (_changeMsg)
+			auxString[1] = F("  Agua FECHADA  ");
+		else
+			auxString[1] = F("ENTER=Continuar ");
+	}
+
+	// Escreve no centro da tela
+	centralWritingScreen(auxString[0], auxString[1]);
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Função: printFalhaAquecimento
+// Data  : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+void printFalhaAquecimento(void ) 
+{
+	// Carrega as mensagens
+	String auxString[2];
+	if (falhaAquecimento == FALHA_SENSOR)
+		auxString[0] = F("Falha no SENSOR ");
+	else
+		auxString[0] = F(" Temp. NAO SOBE ");
+
+	if (_changeMsg)
+		auxString[1] = F("Aquec. DESLIGADO");
+	// ENTER só é aceito com o sensor respondendo
+	else if (contaFalhaSensor != 0)
+		auxString[1] = F("Verifique o cabo");
+	else
+		auxString[1] = F("ENTER=Continuar ");
 
 	// Escreve no centro da tela
 	centralWritingScreen(auxString[0], auxString[1]);

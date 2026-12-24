@@ -177,7 +177,7 @@ void configPWMSetPoint(void )
 	}
 
 	// Digita o valor à ser configurado
-	entradaValorGeral(configGeral.pwmSetpoint, 10, 100, false);
+	entradaValorGeral(configGeral.pwmSetpoint, MIN_PWM_SETPOINT, MAX_PWM, false);
 
 	// Se finalizou a configuração
 	if (_endValue) 

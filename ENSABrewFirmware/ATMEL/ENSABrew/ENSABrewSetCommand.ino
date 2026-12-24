@@ -79,8 +79,7 @@ void requestCommand(int type, byte cmd, JsonObject dataObject)
         break;
 
       case 0x06:
-        remoteMaxPatamar(dataObject);
-        responseRemoteControl(cmd);
+        respondeConfigRemota(type, cmd, remoteMaxPatamar(dataObject));
         break;
 
       case 0x07:
@@ -89,8 +88,7 @@ void requestCommand(int type, byte cmd, JsonObject dataObject)
         break;
 
       case 0x08:
-        remoteSetPWM(dataObject);
-        responseRemoteControl(cmd);
+        respondeConfigRemota(type, cmd, remoteSetPWM(dataObject));
         break;
 
       case 0x09:
@@ -116,8 +114,7 @@ void requestCommand(int type, byte cmd, JsonObject dataObject)
         break;
 
       case 0x0D:
-        remoteAdjustCalFactor(dataObject);
-        responseRemoteControl(cmd);
+        respondeConfigRemota(type, cmd, remoteAdjustCalFactor(dataObject));
         break;
 
       case 0x0E:
@@ -148,16 +145,36 @@ void requestCommand(int type, byte cmd, JsonObject dataObject)
 }
 
 //WWWWWWWWWW*********************************************************************************
+// Função: respondeConfigRemota
+// Data  : 24/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+void respondeConfigRemota(int type, byte cmd, boolean auxAceito) 
+{
+  if (auxAceito)
+    responseRemoteControl(cmd);
+  else 
+  {
+    code = F("E2"); // Valor fora da faixa: configuração mantida
+    setJsonData(type, cmd);
+  }
+}
+
+//WWWWWWWWWW*********************************************************************************
 // Função: remoteMaxPatar
 // Data  : 03/01/2019 10:30
 //WWWWWWWWWW*********************************************************************************
 
-void remoteMaxPatamar(JsonObject dataObject) 
+boolean remoteMaxPatamar(JsonObject dataObject) 
 {
-  configGeral.qtdeMaxPatamar = dataObject[F("maxPatamar")].as<int>();
+  int auxValor = dataObject[F("maxPatamar")].as<int>();
+  if (auxValor < MIN_PATAMAR || auxValor > MAX_PATAMAR)
+    return(false);
+  configGeral.qtdeMaxPatamar = auxValor;
   // Armazena a configuração
   salvaConfigGeral(_CONFIG_SOCKET);
   passoMaquina = mMENU;
+  return(true);
 }
 
 //WWWWWWWWWW*********************************************************************************
@@ -178,12 +195,16 @@ void remoteGrauPorMinuto(JsonObject dataObject)
 // Data  : 03/01/2019 10:30
 //WWWWWWWWWW*********************************************************************************
 
-void remoteSetPWM(JsonObject dataObject) 
+boolean remoteSetPWM(JsonObject dataObject) 
 {
-  configGeral.pwmSetpoint = dataObject[F("setPWM")].as<byte>();
+  int auxValor = dataObject[F("setPWM")].as<int>();
+  if (auxValor < MIN_PWM_SETPOINT || auxValor > MAX_PWM)
+    return(false);
+  configGeral.pwmSetpoint = auxValor;
   // Armazena a configuração
   salvaConfigGeral(_CONFIG_SOCKET);
   passoMaquina = mMENU;
+  return(true);
 }
 
 //WWWWWWWWWW*********************************************************************************
@@ -293,7 +314,7 @@ void remoteSolenoidAction(JsonObject dataObject)
 // Data  : 19/09/2019 14:49
 //WWWWWWWWWW*********************************************************************************
 
-void remoteAdjustCalFactor(JsonObject dataObject) 
+boolean remoteAdjustCalFactor(JsonObject dataObject) 
 {
   // Sinaliza o tipo de ajuste do fator: direto ou automático
   boolean auxTypeAdjust;
@@ -322,7 +343,7 @@ void remoteAdjustCalFactor(JsonObject dataObject)
   }
   
   // Ajusta o fator de calibração
-  adjustCalFactor(auxAdjustCalFactor, auxTypeAdjust, _CONFIG_SOCKET);
+  return(adjustCalFactor(auxAdjustCalFactor, auxTypeAdjust, _CONFIG_SOCKET));
 
 }
 
