@@ -266,7 +266,7 @@ void executaBrassagemRemota(int type, byte cmd, JsonObject dataObject) {
 void disparaAquecimento(int prTemperatura) 
 {
   analogWriteFreq(FREQ_PWM); // Definindo frequência PWM
-  analogWrite(PINO_SSR, getValorPwm());
+  escrevePwm(PINO_SSR, getValorPwm());
   calculaSpeed(prTemperatura);
 }
 
@@ -276,7 +276,7 @@ void disparaAquecimento(int prTemperatura)
 //WWWWWWWWWW*********************************************************************************
 
 void desligaAquecimento() {
-  analogWrite(PINO_SSR, 0); //Desligar (o SSR liga em nível alto)
+  escrevePwm(PINO_SSR, 0); //Desligar (o SSR liga em nível alto)
 }
 
 //WWWWWWWWWW*********************************************************************************

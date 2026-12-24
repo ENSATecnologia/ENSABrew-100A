@@ -178,7 +178,7 @@ void calculaFluxo(int alarmNivel) {
 
   if (_keyPress) {
     if (_KEY_SELECT) {
-      digitalWrite(PINO_RELAY1, LOW);
+      escreveSaida(PINO_RELAY1, LOW);
       passoMaquina = mMENU;
       return;
     }
@@ -193,7 +193,7 @@ void calculaFluxo(int alarmNivel) {
     attachInterrupt(digitalPinToInterrupt(PINO_FLUXO), callPulse, RISING);
     if ((liters > 0) && (alarmNivel > 0)) {
       if (liters >= alarmNivel) {
-        digitalWrite(PINO_RELAY1, LOW);
+        escreveSaida(PINO_RELAY1, LOW);
         if (_keyPress) {
           if (_KEY_SELECT) {
             passoMaquina = mMENU;

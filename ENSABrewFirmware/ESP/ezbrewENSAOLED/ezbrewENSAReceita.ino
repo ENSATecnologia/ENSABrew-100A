@@ -224,7 +224,7 @@ void adicionarAgua() {
   if (_endInteger) {
     _endInteger = false;
     volumeDigitado = stDigitado.toInt();
-    digitalWrite(PINO_RELAY1, HIGH);
+    escreveSaida(PINO_RELAY1, HIGH);
     passoMaquina = mCALCULA_FLUXO;
   }
 }

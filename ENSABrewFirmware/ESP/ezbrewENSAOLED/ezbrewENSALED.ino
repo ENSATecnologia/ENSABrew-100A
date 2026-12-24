@@ -21,9 +21,10 @@
 //WWWWWWWWWW*********************************************************************************
 
 void piscaLed(unsigned int pinLed) {
+  if (pinLed == PINO_INDEFINIDO) return;
   boolean ledOn = digitalRead(pinLed);
-  if (ledOn) digitalWrite(pinLed, LOW);
-  else digitalWrite(pinLed, HIGH);
+  if (ledOn) escreveSaida(pinLed, LOW);
+  else escreveSaida(pinLed, HIGH);
 }
 
 //WWWWWWWWWW*********************************************************************************
@@ -32,12 +33,8 @@ void piscaLed(unsigned int pinLed) {
 //WWWWWWWWWW*********************************************************************************
 
 void piscaLedsAlarme() {
-  boolean status1 = digitalRead(LED_VERMELHO1);
-  if (status1) digitalWrite(LED_VERMELHO1, LOW);
-  else digitalWrite(LED_VERMELHO1, HIGH);
-  boolean status2 = digitalRead(LED_VERMELHO2);
-  if (status2) digitalWrite(LED_VERMELHO2, LOW);
-  else digitalWrite(LED_VERMELHO2, HIGH);
+  piscaLed(LED_VERMELHO1);
+  piscaLed(LED_VERMELHO2);
 }
 
 //WWWWWWWWWW*********************************************************************************
@@ -46,7 +43,7 @@ void piscaLedsAlarme() {
 //WWWWWWWWWW*********************************************************************************
 
 void desligaLeds() {
-  digitalWrite(LED_AMARELO, LOW);
-  digitalWrite(LED_VERMELHO1, LOW);
-  digitalWrite(LED_VERMELHO2, LOW);
+  escreveSaida(LED_AMARELO, LOW);
+  escreveSaida(LED_VERMELHO1, LOW);
+  escreveSaida(LED_VERMELHO2, LOW);
 }

@@ -90,14 +90,14 @@ void globalInterruption()
       passoMaquina == mLOOP_FERVURA) {
     int difPwm = MAX_PWM - valorPwm;
     if (difPwm >= MAX_PWM)
-      digitalWrite(LED_AMARELO, LOW);
+      escreveSaida(LED_AMARELO, LOW);
     else {
       wdtTimesBlink++;
       if (wdtTimesBlink >= difPwm * 10) {
         wdtTimesBlink = 0;
-        digitalWrite(LED_AMARELO, HIGH);
+        escreveSaida(LED_AMARELO, HIGH);
       }
-      else digitalWrite(LED_AMARELO, LOW);
+      else escreveSaida(LED_AMARELO, LOW);
     }
   }
   

@@ -63,20 +63,25 @@
 # define LED_VERMELHO1            24       // Pino do LED VERMELHO 1 - HIGH -> ACENDE, LOW -> DESLIGA
 # define LED_VERMELHO2            25       // Pino do LED VERMELHO 2 - HIGH -> ACENDE, LOW -> DESLIGA
 */
+// PROTÓTIPO DE TELA: a pinagem do ESP não está definida em nenhum esquema do projeto. As saídas
+// (aquecedor, relé, solenoides e LEDs) estavam todas em D8: piscar um LED ligava o aquecedor.
+// Ficam sem pino, e nada é acionado, até existir um esquema. As entradas em D8 são provisórias.
+# define PINO_INDEFINIDO          255      // Saída sem pino definido: nunca é configurada nem escrita
+
 # define PINO_TERMISTOR           D8        // Pino onde o Termistor NTC 10k deve ser conectado - PINOS 2 e 5 (cabo EZBrew)
 # define PINO_TECLADO             D8        // Pino onde o KeyPad estão conectado - AD(0)
-# define PINO_SSR                 D8        // Pino de acionamento aquecedor (SSR) - HIGH -> ACENDE, LOW -> DESLIGA
-# define PINO_RELAY1              D8       // Pino Relé - LOW -> DESLIGA, HIGH -> ACENDE
-# define PINO_SOLENOIDE1          D8       // Pino Solenóide 1 - LOW -> DESLIGA, HIGH -> ACENDE
-# define PINO_SOLENOIDE2          D8       // Pino Solenóide 2 - LOW -> DESLIGA, HIGH -> ACENDE
+# define PINO_SSR                 PINO_INDEFINIDO  // Pino de acionamento aquecedor (SSR) - HIGH -> ACENDE, LOW -> DESLIGA
+# define PINO_RELAY1              PINO_INDEFINIDO  // Pino Relé - LOW -> DESLIGA, HIGH -> ACENDE
+# define PINO_SOLENOIDE1          PINO_INDEFINIDO  // Pino Solenóide 1 - LOW -> DESLIGA, HIGH -> ACENDE
+# define PINO_SOLENOIDE2          PINO_INDEFINIDO  // Pino Solenóide 2 - LOW -> DESLIGA, HIGH -> ACENDE
 # define PINO_NIVEL1              D8        // Pino Sensor de Nível 1 - LOW -> DESLIGA, HIGH -> ACENDE
 # define PINO_NIVEL2              D8        // Pino Sensor de Nível 2 - LOW -> DESLIGA, HIGH -> ACENDE
 # define PINO_FLUXO               D8       // Pino Sensor Fluxo - INTERRUPÇÂO/INT1
 # define PINO_AC                  D8       // Pino de detecção de rede (AC) - INTERRUPÇÂO/INT0
 # define PINO_BUZZER              D3        // Pino do BUZZER/BEEP
-# define LED_AMARELO              D8       // Pino do LED AMARELO - HIGH -> ACENDE, LOW -> DESLIGA
-# define LED_VERMELHO1            D8       // Pino do LED VERMELHO 1 - HIGH -> ACENDE, LOW -> DESLIGA
-# define LED_VERMELHO2            D8       // Pino do LED VERMELHO 2 - HIGH -> ACENDE, LOW -> DESLIGA
+# define LED_AMARELO              PINO_INDEFINIDO  // Pino do LED AMARELO - HIGH -> ACENDE, LOW -> DESLIGA
+# define LED_VERMELHO1            PINO_INDEFINIDO  // Pino do LED VERMELHO 1 - HIGH -> ACENDE, LOW -> DESLIGA
+# define LED_VERMELHO2            PINO_INDEFINIDO  // Pino do LED VERMELHO 2 - HIGH -> ACENDE, LOW -> DESLIGA
 
 // # define PINO_TIRE_BUTTON          D5        // Botão de seleção para pneus- INTERRUPÇÂO by Software - pcint.h
 // # define PINO_CLEANER_BUTTON       D6        // Botão de seleção para aspirador - INTERRUPÇÂO by Software - pcint.h

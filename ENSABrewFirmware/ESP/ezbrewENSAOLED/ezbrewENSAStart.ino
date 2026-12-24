@@ -102,6 +102,31 @@ void startAds1115() {
 }
 
 //WWWWWWWWWW*********************************************************************************
+// Funcao   : iniciaSaida / escreveSaida / escrevePwm
+// Data     : 24/12/2026
+// Saída sem pino definido (PINO_INDEFINIDO) não é acionada
+//WWWWWWWWWW*********************************************************************************
+
+void iniciaSaida(uint8_t pino)
+{
+  if (pino == PINO_INDEFINIDO) return;
+  pinMode(pino, OUTPUT);
+  digitalWrite(pino, LOW);
+}
+
+void escreveSaida(uint8_t pino, uint8_t nivel)
+{
+  if (pino == PINO_INDEFINIDO) return;
+  digitalWrite(pino, nivel);
+}
+
+void escrevePwm(uint8_t pino, int valor)
+{
+  if (pino == PINO_INDEFINIDO) return;
+  analogWrite(pino, valor);
+}
+
+//WWWWWWWWWW*********************************************************************************
 // Funcao   : startPorts
 // Data     : 04/04/2017 13:45
 //WWWWWWWWWW*********************************************************************************
@@ -119,20 +144,15 @@ void startPorts()
   pinMode(PINO_CLEANER_BUTTON, INPUT_PULLUP);
   pinMode(PINO_BUTTON, INPUT_PULLUP);*/
 
-  pinMode(PINO_SSR, OUTPUT);
-  digitalWrite(PINO_SSR, LOW);
+  iniciaSaida(PINO_SSR);
 
-  pinMode(PINO_RELAY1, OUTPUT);
-  digitalWrite(PINO_RELAY1, LOW);
+  iniciaSaida(PINO_RELAY1);
 
-  pinMode(LED_AMARELO, OUTPUT);
-  digitalWrite(LED_AMARELO, LOW);
+  iniciaSaida(LED_AMARELO);
 
-  pinMode(LED_VERMELHO1, OUTPUT);
-  digitalWrite(LED_VERMELHO1, LOW);
+  iniciaSaida(LED_VERMELHO1);
 
-  pinMode(LED_VERMELHO2, OUTPUT);
-  digitalWrite(LED_VERMELHO2, LOW);
+  iniciaSaida(LED_VERMELHO2);
 
   pinMode(PINO_FLUXO, INPUT);
 

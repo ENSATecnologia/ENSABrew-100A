@@ -46,6 +46,7 @@ O repositorio reune firmware, bibliotecas, protocolo, projeto mecanico, PCB e lo
 - Watchdog de 8 s: se o laco principal travar, o controlador reinicia com as saidas desligadas e volta para a espera. A brassagem pode ser continuada pela receita. Vale tambem para a `ENSABrewBuffaloBeer/`.
 - A media do sensor usa de fato a quantidade de amostras do menu `Media do Sensor`. Com 15 amostras a leitura leva cerca de 7 s para acompanhar uma mudanca brusca.
 - `ENSABrewBuffaloBeer/` (legado) recebeu as mesmas protecoes de sensor e de enchimento. Nela o mesmo rele aciona o aquecimento e a agua, e so fica ligado na brassagem ou na tela de enchimento.
+- `ENSABrewFirmware/ESP/ezbrewENSAOLED/` e so um prototipo de tela (ESP8266): nao ha esquema com a pinagem dele, e aquecedor, rele, solenoides e LEDs estavam todos no mesmo pino D8, em que piscar um LED ligava o aquecedor. Essas saidas ficaram sem pino (`PINO_INDEFINIDO`) e nada e acionado ate existir um esquema. Nao usar para controlar o equipamento.
 - Os limites estao em `ENSABrew.ino` ("Limites de seguranca") e ainda precisam ser confirmados em bancada. As protecoes nao substituem um termostato fisico de seguranca.
 
 ### Agua, fervura e receitas pelo APP
@@ -128,6 +129,7 @@ This repository gathers firmware, libraries, protocol, mechanical project, PCB a
 - 8 s watchdog: if the main loop hangs, the controller restarts with the outputs off and returns to standby. The brew can be resumed from the recipe. The same applies to `ENSABrewBuffaloBeer/`.
 - The sensor average now really uses the number of samples from the `Media do Sensor` menu. With 15 samples the reading takes about 7 s to follow a sudden change.
 - `ENSABrewBuffaloBeer/` (legacy) received the same sensor and filling protections. There, one relay drives both heating and water, and it may only be on while mashing or on the filling screen.
+- `ENSABrewFirmware/ESP/ezbrewENSAOLED/` is only a display prototype (ESP8266): no schematic defines its pinout, and heater, relay, solenoids and LEDs were all on the same D8 pin, where blinking an LED turned the heater on. These outputs now have no pin (`PINO_INDEFINIDO`) and nothing is driven until a schematic exists. Do not use it to control the equipment.
 - The limits are in `ENSABrew.ino` ("Limites de seguranca") and still need bench confirmation. These protections do not replace a physical safety thermostat.
 
 ### Water, boil and APP recipes
