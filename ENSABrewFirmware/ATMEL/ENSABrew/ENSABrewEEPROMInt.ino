@@ -39,6 +39,35 @@ void clearEeprom(void )
 }
 
 //WWWWWWWWWW*********************************************************************************
+// Função: migraConfigAntiga
+// Data  : 24/12/2026
+// Aproveita a configuração gravada pelo firmware antigo, em que "idModule" vinha logo depois do
+// PID, na posição que hoje é de "authKey", e a chave e as senhas eram fixas no programa. Só muda
+// a configuração em memória: a EEPROM passa ao formato atual quando o usuário salvar algo
+//WWWWWWWWWW*********************************************************************************
+
+void migraConfigAntiga(void ) 
+{
+  // No formato atual a senha do usuário sempre está gravada; no antigo, esta posição nunca foi escrita
+  if((uint8_t)configGeral.senhaUser[0] != 0xFF)
+    return;
+
+  // Número de série na posição antiga
+  char auxIdModule[sizeof(configGeral.idModule)];
+  EEPROM.get(END_CONFIG + offsetof(ConfigGeral, authKey), auxIdModule);
+  auxIdModule[sizeof(auxIdModule) - 1] = '\0';
+
+  // Se o número de série já foi regravado na posição atual, vale o novo
+  if((uint8_t)configGeral.idModule[0] == 0xFF)
+    strcpy(configGeral.idModule, auxIdModule);
+
+  // Mesmos valores que o firmware antigo usava
+  strcpy(configGeral.authKey, "excENSA");
+  strcpy(configGeral.senhaMaster, "4E");
+  strcpy(configGeral.senhaUser, "1A");
+}
+
+//WWWWWWWWWW*********************************************************************************
 // Função: leConfigGeral
 // Data  : 04/04/2017 13:45
 //WWWWWWWWWW*********************************************************************************
@@ -68,6 +97,8 @@ void leConfigGeral(void )
     strcpy(configGeral.senhaUser, "1A");
     strcpy(configGeral.idModule, "1020ABC01");
   }
+  else
+    migraConfigAntiga();
   enableInterrupts(); // Enable interrupts
 }
 

@@ -19,20 +19,40 @@ const readline = require("readline").createInterface({
 	output: process.stdout
 });
 
-let myFile = "";
-let pendingData = "";
+// Pasta dos arquivos de log, ao lado deste programa
+const logFolder = path.join(__dirname, "FileLogs");
+// Limite do que fica guardado de um pacote ainda incompleto
+const maxPendingData = 4096;
+
+// Ultimo arquivo usado, oferecido quando o equipamento se reconecta
+let lastFile = "";
+// Uma pergunta por vez, mesmo com mais de um equipamento conectando
+let actualQuestion = Promise.resolve();
 
 function inputFileName()
 {
-	readline.question(" -> Digite o nome do arquivo: ", (answer) =>
+	actualQuestion = actualQuestion.then(() => new Promise((resolve) =>
 	{
-		myFile = path.basename(answer).replace(/[<>:"/\\|?*]/g, "_") + ".txt";
-		readline.close();
+		const ask = () => readline.question(" -> Digite o nome do arquivo" + (lastFile ? " (ENTER = " + lastFile + ")" : "") + ": ", (answer) =>
+		{
+			answer = path.basename(answer.trim()).replace(/[<>:"/\\|?*]/g, "_");
 
-		console.log(msgLine);
-		console.log(" ----------                     Log de Brassagem em Andamento                    ---------- ");
-		console.log(msgLine);
-	});
+			if(answer !== "")
+				lastFile = answer + ".txt";
+			else if(lastFile === "")
+				return ask();
+
+			console.log(msgLine);
+			console.log(" ----------                     Log de Brassagem em Andamento                    ---------- ");
+			console.log(msgLine);
+
+			resolve(lastFile);
+		});
+
+		ask();
+	}));
+
+	return actualQuestion;
 }
 
 function formatNumber(number)
@@ -85,11 +105,99 @@ function formatData(auxData)
 	return auxSlipValues.join("|");
 }
 
+// Dados de brassagem em JSON, do firmware ENSABrew (ver "sendDataAPP" no firmware)
+function formatJson(auxData)
+{
+	let data;
+
+	try { data = JSON.parse(auxData); }
+	catch(err) { return "#ERRO"; }
+
+	if(data.header !== "4E")
+		return "#ERRO";
+
+	// Patamares: a unica etapa que envia a temperatura. "status": 1 = rampa, 2 = patamar
+	if(data.patamar !== undefined)
+	{
+		let step = { "1": "RAMPA   ", "2": "SETPOINT" }[data.status] || "FASE " + data.status + "  ";
+		return [step, formatNumber(data.patamar), data.temp, data.pwm, data.speed, data.tempo].join("|");
+	}
+
+	if(data.nAdicao !== undefined)
+		return ["FERVURA ", formatNumber(data.nAdicao), data.proximo, data.pwm, data.tempo].join("|");
+
+	if(data.nWhirlpool !== undefined)
+		return ["WHIRLPOOL", formatNumber(data.nWhirlpool), data.proximo, data.tempo].join("|");
+
+	if(data.nDescanso !== undefined)
+		return ["DESCANSO", formatNumber(data.nDescanso), data.proximo, data.tempo].join("|");
+
+	// Telas, eventos, respostas e keep alive nao fazem parte do log
+	return "#KP";
+}
+
+// Posicao do fim do objeto JSON que comeca em data[0], ou -1 se ainda nao chegou inteiro
+function endOfJson(data)
+{
+	let depth = 0, insideString = false;
+
+	for(let i = 0; i < data.length; i++)
+	{
+		if(insideString)
+		{
+			if(data[i] === "\\") i++;
+			else if(data[i] === '"') insideString = false;
+		}
+		else if(data[i] === '"') insideString = true;
+		else if(data[i] === "{") depth++;
+		else if(data[i] === "}" && --depth === 0) return i;
+	}
+
+	return -1;
+}
+
+// Separa os pacotes completos: JSON do firmware ENSABrew, que vem em varias linhas e sem 
+// separador entre um e outro, ou linhas com "|" do firmware BuffaloBeer
+function splitPackets(data)
+{
+	let packets = [];
+
+	while((data = data.trimStart()) !== "")
+	{
+		let end;
+
+		if(data[0] === "{")
+		{
+			end = endOfJson(data) + 1;
+
+			// Se um novo pacote comeca antes do fim deste, este perdeu dados no caminho
+			let next = data.slice(1).search(/\{\s*"header"/) + 1;
+			if(next > 0 && (end === 0 || next < end))
+				end = next;
+		}
+		else
+		{
+			end = data.search(/[\r\n{]/);
+			if(end === -1) end = 0;
+		}
+
+		// Ainda incompleto, aguarda o resto
+		if(end === 0)
+			break;
+
+		packets.push(data.slice(0, end));
+		data = data.slice(end);
+	}
+
+	return { packets, pendingData: data };
+}
+
 async function storeLog(auxMyFile, dataSend)
 {
 	try
 	{
-		await fs.appendFile(path.join("FileLogs", auxMyFile), dataSend + "\r\n", { encoding: "utf-8", flag: "a+" });
+		await fs.mkdir(logFolder, { recursive: true });
+		await fs.appendFile(path.join(logFolder, auxMyFile), dataSend + "\r\n", { encoding: "utf-8", flag: "a+" });
 	}
 	catch(err)
 	{
@@ -102,41 +210,45 @@ const myServer = net.createServer(function (device)
 	console.log(" ----------                        ENSABrew esta conectado                       ---------- ");
 	console.log(msgLine);
 
-	inputFileName();
+	// Cada conexao tem o seu arquivo e os seus dados. O que chegar antes 
+	// de o nome do arquivo ser digitado aguarda e e gravado em seguida
+	let pendingData = "";
+	let lastStore = inputFileName();
+
+	device.setEncoding("utf8");
 
 	device.on("data", function (msg)
 	{
-		if(myFile === "")
-			return;
+		let received = splitPackets(pendingData + msg);
+		pendingData = received.pendingData;
 
-		pendingData += msg.toString("utf8");
-
-		if(pendingData.length > 4096)
+		if(pendingData.length > maxPendingData)
 		{
 			console.log(" # ERRO # -> Pacote excedeu o limite do logger!");
 			pendingData = "";
-			return;
 		}
 
-		let chunks = pendingData.split(/\r?\n/);
-		pendingData = chunks.pop();
-
-		chunks.forEach((chunk) =>
+		received.packets.forEach((packet) =>
 		{
-			let auxData = formatData(chunk);
-			if(auxData === "#ERRO" || auxData === "#KP")
+			let auxData = packet[0] === "{" ? formatJson(packet) : formatData(packet);
+			if(auxData === "#KP")
 				return;
 
-			let timeStamp = actualTimeStamp();
-			console.log(" -> " + timeStamp + auxData);
-			storeLog(myFile, timeStamp + auxData);
+			if(auxData === "#ERRO")
+			{
+				console.log(" # ERRO # -> Pacote invalido descartado: " + packet.replace(/\s+/g, " ").slice(0, 80));
+				return;
+			}
+
+			let dataLog = actualTimeStamp() + auxData;
+			console.log(" -> " + dataLog);
+			lastStore = lastStore.then((myFile) => storeLog(myFile, dataLog).then(() => myFile));
 		});
 	});
 
 	device.on("close", function()
 	{
 		device.end();
-		pendingData = "";
 		console.log("\n" + msgLine);
 		console.log(" ----------                         ENSABrew Desconectado                        ---------- ");
 		console.log(msgLine);

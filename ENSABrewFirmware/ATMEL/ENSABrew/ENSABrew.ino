@@ -708,6 +708,8 @@ struct Receita
   Descanso descanso[MAX_DESCANSO];
 };
 
+// Gravada na EEPROM como está: campo novo entra sempre no FIM, para não mudar a posição dos 
+// que já estão gravados nas placas em campo (ver "migraConfigAntiga")
 struct ConfigGeral 
 {
   byte qtdeMaxPatamar = DEFAULT_MAX_PATAMAR;

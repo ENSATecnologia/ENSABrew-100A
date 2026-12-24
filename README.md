@@ -29,7 +29,9 @@ O repositorio reune firmware, bibliotecas, protocolo, projeto mecanico, PCB e lo
 - O caminho principal de JSON foi reduzido para `StaticJsonDocument` em vez de `DynamicJsonDocument` nos fluxos mais importantes de serial, APP e resposta remota.
 - As chaves de autenticacao e identificadores sensiveis foram movidos para configuracao persistida em EEPROM, com valores de bootstrap definidos no firmware.
 - O protocolo serial agora documenta o tamanho maximo do pacote (`DATA_UTIL_SERIAL = 512`) e os campos principais esperados.
-- O logger Node.js passou a lidar com framings por linha e limite de buffer, reduzindo erros de leitura parcial.
+- O logger Node.js registra as etapas enviadas em JSON pelo firmware atual (patamares, fervura, whirlpool e descanso) e as linhas com `|` da variante BuffaloBeer. Cada conexao tem o seu arquivo; numa reconexao, ENTER continua no arquivo anterior. Pacote invalido e avisado na tela.
+- Formato do log do firmware atual: `RAMPA` ou `SETPOINT`, numero do patamar, temperatura, potencia (%), velocidade de aquecimento e tempo restante; `FERVURA`, numero da adicao, tempo para a proxima, potencia (%) e tempo decorrido desde a anterior; `WHIRLPOOL` ou `DESCANSO`, numero, tempo para o proximo e tempo decorrido desde o anterior. Nome da receita, temperatura do setpoint e temperatura na fervura nao sao enviados pelo firmware.
+- Placas com o firmware anterior aos campos de senha na EEPROM sao reconhecidas: numero de serie, senhas e demais ajustes continuam valendo depois da atualizacao.
 - As rotinas de display e relogio reduziram copias desnecessarias de `String` nos caminhos mais usados.
 - A arvore `ENSABrewBuffaloBeer/` segue documentada como legado, para evitar manutencao dupla.
 
@@ -102,7 +104,9 @@ This repository gathers firmware, libraries, protocol, mechanical project, PCB a
 - The main JSON path has been reduced to `StaticJsonDocument` instead of `DynamicJsonDocument` in the main serial, APP and remote-reply flows.
 - Authentication keys and sensitive identifiers were moved into persisted EEPROM-backed configuration, with firmware bootstrap defaults.
 - The serial protocol now documents the maximum packet size (`DATA_UTIL_SERIAL = 512`) and the main expected fields.
-- The Node.js logger now handles line-based framing and a bounded buffer to reduce partial-read errors.
+- The Node.js logger records the steps sent as JSON by the current firmware (mash steps, boil, whirlpool and rest) and the `|` lines of the BuffaloBeer variant. Each connection has its own file; on a reconnection, ENTER keeps the previous file. Invalid packets are reported on screen.
+- Log format for the current firmware: `RAMPA` or `SETPOINT`, step number, temperature, power (%), heating speed and remaining time; `FERVURA`, addition number, time to the next one, power (%) and time elapsed since the previous one; `WHIRLPOOL` or `DESCANSO`, number, time to the next one and time elapsed since the previous one. The recipe name, setpoint temperature and boil temperature are not sent by the firmware.
+- Boards running the firmware from before the EEPROM password fields are recognized: serial number, passwords and other settings remain valid after the update.
 - Display and clock routines now avoid unnecessary `String` copies in the most-used paths.
 - The `ENSABrewBuffaloBeer/` tree remains documented as legacy to avoid maintaining two active code paths.
 
