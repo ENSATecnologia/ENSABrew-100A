@@ -276,7 +276,7 @@ void disparaAquecimento(int prTemperatura)
 //WWWWWWWWWW*********************************************************************************
 
 void desligaAquecimento() {
-  analogWrite(PINO_SSR, 1023); //Desligar
+  analogWrite(PINO_SSR, 0); //Desligar (o SSR liga em nível alto)
 }
 
 //WWWWWWWWWW*********************************************************************************
