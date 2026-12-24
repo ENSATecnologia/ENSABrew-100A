@@ -378,8 +378,8 @@ void sendDataAPP(uint8_t *auxInfoData, const String *auxSendData)
 	serializeJsonPretty(bufferSendDataAPP, Serial1);
 	// Faz a limpeza dos buffers
     bufferSendDataAPP.clear(); jsonSendData.clear(); 
-    // Recarrega o envio do keep alive
-    controlKeepAlive(_LOAD);
+    // O envio não recarrega o keep alive: só pacote RECEBIDO mostra que o APP está ativo
+    // (ver "analyzesDataSerial")
 
     // ------------------------------------------------------- // 
 }

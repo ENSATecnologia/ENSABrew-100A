@@ -513,14 +513,14 @@ boolean _flagSendKeepAlive = false;
 
 // Temporizador de envio do keep alive
 #define TIME_SEND_KEEP_ALIVE		60 // (*1sec)
-uint8_t wdtSendKeepAlive = 0;
+volatile uint8_t wdtSendKeepAlive = 0;
 
 // Flag de controle de aguardo de resposta do keep alive 
 // boolean _flagWaitRespKeepAlive = false;
 
 // Temporizador de aguardo de resposta do keep alive
 #define TIME_WAIT_RESP_KEEP_ALIVE	10 // (*1sec)
-uint8_t wdtWaitRespKeepAlive = 0;
+volatile uint8_t wdtWaitRespKeepAlive = 0;
 
 enum auxGeneralCommands
 {

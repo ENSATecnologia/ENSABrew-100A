@@ -61,7 +61,8 @@ O repositorio reune firmware, bibliotecas, protocolo, projeto mecanico, PCB e lo
 - `maxPatamar`, `setPWM` e fator de calibracao fora da faixa respondem `E2` e mantem o valor atual.
 - Pacotes de 256 a 511 bytes agora sao recebidos inteiros. A parte 1 com ate 10 patamares, o maximo do protocolo, cabe na memoria reservada para o JSON.
 - Pacote JSON ilegivel responde o codigo de erro previsto no protocolo (`E1` a `E6`); antes era descartado sem resposta.
-- Solenoides pelo APP: `operatingTime` vai de 0 a 255 e `timerType` de 0 a 2; fora disso, ou com solenoide ou acao inexistente, responde `E2` e nada liga. Antes, 256 virava 0 e a valvula ficava aberta sem prazo. Com `operatingTime` 0 ela continua abrindo sem prazo, ate a ordem de fechar.
+- Solenoides pelo APP: `operatingTime` vai de 0 a 255 e `timerType` de 0 a 2; fora disso, ou com solenoide ou acao inexistente, responde `E2` e nada liga. Antes, 256 virava 0 e a valvula ficava aberta sem prazo. Com `operatingTime` 0 ela continua abrindo sem prazo, ate a ordem de fechar ou a perda do APP.
+- Perda do APP: depois de 60 s sem receber nada, o equipamento envia o keep alive (`EE`/`00`); se nada chegar em mais 10 s, fecha as duas solenoides. Qualquer pacote JSON recebido com `header` `4E` e `product` `0002` conta como sinal de vida; os dados que o equipamento envia nao contam. Um APP que abre a valvula e nao responde ao keep alive tera a valvula fechada em 70 s. A receita, o enchimento local e o envio de dados nao mudam.
 
 ### Ajustes adicionais que ainda valem
 
@@ -142,7 +143,8 @@ This repository gathers firmware, libraries, protocol, mechanical project, PCB a
 - `maxPatamar`, `setPWM` and calibration factor out of range answer `E2` and keep the current value.
 - Packets from 256 to 511 bytes are now received whole. Part 1 with up to 10 mash steps, the protocol maximum, fits the memory reserved for the JSON.
 - An unreadable JSON packet answers the error code defined in the protocol (`E1` to `E6`); it used to be dropped without a reply.
-- Solenoids from the APP: `operatingTime` goes from 0 to 255 and `timerType` from 0 to 2; outside that, or with an unknown solenoid or action, it answers `E2` and nothing turns on. 256 used to become 0 and leave the valve open with no time limit. With `operatingTime` 0 it still opens with no time limit, until told to close.
+- Solenoids from the APP: `operatingTime` goes from 0 to 255 and `timerType` from 0 to 2; outside that, or with an unknown solenoid or action, it answers `E2` and nothing turns on. 256 used to become 0 and leave the valve open with no time limit. With `operatingTime` 0 it still opens with no time limit, until told to close or the APP is lost.
+- APP lost: after 60 s with nothing received, the equipment sends the keep alive (`EE`/`00`); if nothing arrives in 10 more seconds, it closes both solenoids. Any JSON packet received with `header` `4E` and `product` `0002` counts as a sign of life; data sent by the equipment does not. An APP that opens the valve and does not answer the keep alive will have it closed after 70 s. The recipe, local filling and data sending do not change.
 
 ### Additional code improvements worth doing
 

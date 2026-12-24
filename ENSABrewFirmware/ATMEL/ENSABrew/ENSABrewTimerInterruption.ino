@@ -180,7 +180,14 @@ void globalInterruption(void )
     {
       wdtWaitRespKeepAlive--;
       if(wdtWaitRespKeepAlive == 0)
-        _connectedAPP = false;
+      {
+        // O APP parou de responder: fecha as válvulas, que só ele abre. Receita, enchimento e o 
+        // envio de dados seguem como estão. O próximo pacote recebido recomeça a contagem
+        digitalWrite(PINO_SOLENOIDE1, LOW);
+        digitalWrite(PINO_SOLENOIDE2, LOW);
+        wdtActionSolenoid[SOLENOID1] = 0;
+        wdtActionSolenoid[SOLENOID2] = 0;
+      }
     }
 
     // Temporização para zera fluxo com botão ESC
