@@ -20,6 +20,13 @@
 
 #### * Observação: Protocolo baseado em Json
 
+	  Este documento segue o firmware ativo ("ENSABrewFirmware/ATMEL/ENSABrew"). Em caso de dúvida, vale o firmware.
+
+	  - Um JSON por mensagem, com até 511 caracteres. O equipamento considera a mensagem completa no primeiro "}".
+	  - Os números enviados pelo APP podem vir com ou sem aspas. Os do equipamento vêm quase sempre entre aspas.
+	  - Toda resposta com código traz "code":["A1"] (comando) ou "code":["A2"] (solicitação), ou o erro.
+	  - Nas respostas de CC/05 à CC/0F (exceto erros), "cmd" vem sem o zero à esquerda: "5", "A".
+
 	  Exemplo - início do cabeçalho:
 
 				{"header":"4E",
@@ -38,8 +45,9 @@
 | Conexão                | CC   	 	    | 00      	   |
 | Receitas               | CC   	 	    | 01 à 04      |
 | Teclado Virtual        | CC   	 	    | 05           |
-| Configurações          | CC   	 	    | 06 à 09      |
-| Funções administrativas| CC   	 	    | 0A à 0E      |
+| Configurações          | CC   	 	    | 06 à 09 e 10 |
+| Funções administrativas| CC   	 	    | 0A à 0F      |
+| Troca do número de série| CC   	    | FF (ver "protocolo ENSABrew.md") |
  
 ###### Conexão
 	
@@ -62,166 +70,172 @@
 			 "id":"1020ABC01",
 			 "typeCmd":"CC",
 			 "cmd":"00",
-			 "connection:":"ack"}
+			 "connection":"ack"}
 
 ###### Receitas
 
 	01 - Subcabeçalho para CRIAR uma receita:
-     
+
+	*Obs: a receita vai em 3 partes, uma mensagem para cada, nesta ordem e com o mesmo "cmd" e o mesmo campo "receita". O equipamento responde cada parte com "A1"; enviar a seguinte só depois dessa resposta. A receita é salva ao chegar a parte 3. Um erro em qualquer parte descarta as anteriores: recomeçar pela parte 1.
+
 	-Parâmetros:
-     
-		-> Nome da receita:                            
-			
-			"receita":["nome da receita"],
-     
+
+		-> Número e nome da receita, em todas as partes: (nome com até 12 caracteres; na criação o número não é usado)
+
+			"receita":[0,"nome receita"],
+
+	-> Parte 1:
+
 		-> Quantidade de patamares e suas temperaturas: (em °C)
-			
+
 			"tempPatamar":[50],
-       
+
 	*Obs: o número de patamares será definido de acordo com a quantidade de temperaturas que forem definidas dentro dos colchetes.
-     
-		-> Tempo dos patamares: (em minutos) 
-			
+
+		-> Tempo dos patamares: (em minutos)
+
 			"minPatamar":[5],
-          
+
 	*Obs: a quantidade de tempo dentro dos colchetes deve corresponder à quantidade de patamares definidos anteriormente.
-      
-		-> Temperatura de fervura:  (em °C)
-			
+
+		-> Temperatura de fervura: (em °C; acima de 100 é tratada como 100)
+
 			"tempFervura":100,
-      
-		-> Tempo em fervura: (em minutos)
-			
-			"minFervura":3,
-     
-		-> Quantidade e nomes das adições:	  
-			
-			"nomeAdicao":["Nome adicao"],    
-       
+
+		-> Tempo em fervura: (em minutos, no mínimo 5)
+
+			"minFervura":60
+
+	-> Parte 2:
+
+		-> Quantidade e nomes das adições: (cada nome com até 12 caracteres)
+
+			"nomeAdicao":["Nome adicao"],
+
 	*Obs: o número de adições será definido de acordo com a quantidade de nomes que forem definidos dentro dos colchetes.
-     
+
 		-> Quantidade de adição: (em gramas)
-			
+
 			"gramasAdicao":[100],
-     
-    *Obs: a quantidade de adição dentro dos colchetes deve corresponder àquantidade de adições definidos anteriormente.
-     
-		-> Tempo de cada adição: (em minutos)
-			
-			"minAdicao":[5],
-     
-    *Obs: a quantidade de tempo dentro dos colchetes deve corresponder àquantidade de adições definidos anteriormente.
-     
-		-> Quantidade e nome dos Whirpools: 
-			
-			"nomeWhirpool":["Nome do Whirpool"],
-     
-    *Obs: o número de whirpools será definido de acordo com a quantidade de nomes que forem definidos dentro dos colchetes.  
-     
-		-> Tempo em cada Whirpool: (em minutos)
-			
-			"minWhirpool":[10],
-     
-    *Obs: a quantidade de tempo dentro dos colchetes deve corresponder àquantidade de whirpools definidos anteriormente.
-     
+
+	*Obs: a quantidade de adição dentro dos colchetes deve corresponder à quantidade de adições definidas anteriormente.
+
+		-> Tempo de cada adição: (em minutos, de 1 até o tempo de fervura e nunca acima de 255)
+
+			"minAdicao":[5]
+
+	*Obs: a quantidade de tempo dentro dos colchetes deve corresponder à quantidade de adições definidas anteriormente.
+
+	-> Parte 3:
+
+		-> Tempo em cada Whirlpool: (em minutos)
+
+			"minWhirlpool":[10],
+
+	*Obs: o número de whirlpools será definido de acordo com a quantidade de tempos dentro dos colchetes. O whirlpool não tem nome.
+
 		-> Tempo de descanso: (em minutos)
-			
-			"minDescanso":30}
-     
-	- Exemplo:
-     
+
+			"minDescanso":30
+
+	- Exemplo da parte 1:
+
 			{"header":"4E",
 			 "product":"0002",
 			 "type":"D002",
 			 "id":"1020ABC01",
 			 "typeCmd":"CC",
 			 "cmd":"01",
-			 "receita":[1,"Receita Exemplo"],
+			 "receita":[0,"Exemplo"],
 			 "tempPatamar":[75],
 			 "minPatamar":[15],
-			 "tempFervura":150,
-			 "minFervura":10,
-			 "nomeAdicao":["Adicao Exemplo"],
+			 "tempFervura":100,
+			 "minFervura":10}
+
+	- Exemplo da parte 2:
+
+			{"header":"4E",
+			 "product":"0002",
+			 "type":"D002",
+			 "id":"1020ABC01",
+			 "typeCmd":"CC",
+			 "cmd":"01",
+			 "receita":[0,"Exemplo"],
+			 "nomeAdicao":["Lupulo"],
 			 "gramasAdicao":[500],
-			 "minAdicao":[2],
-			 "nomeWhirpool":["Whirpool Exemplo"],
-			 "minWhirpool":[20],
+			 "minAdicao":[2]}
+
+	- Exemplo da parte 3:
+
+			{"header":"4E",
+			 "product":"0002",
+			 "type":"D002",
+			 "id":"1020ABC01",
+			 "typeCmd":"CC",
+			 "cmd":"01",
+			 "receita":[0,"Exemplo"],
+			 "minWhirlpool":[20],
 			 "minDescanso":15}
 
+	- Exemplo da resposta a cada parte:
+
+			{"header":"4E",
+			 "product":"0002",
+			 "type":"D002",
+			 "id":"1020ABC01",
+			 "typeCmd":"CC",
+			 "cmd":"01",
+			 "code":["A1"]}
+
 --------------------------------------------------------------------------
-	
+
 	02 - Subcabeçalho para EDITAR uma receita:
-	 
-	*Obs: as regras de criação valem para edição.   
-	  
-	-Parâmetros:
-     
-		-> Nome e número da receita: 
-			
-			..."receita":[1, "nome da receita editado"],
-	     
-		-> Quantidade de patamares e suas temperaturas: (em °C)
-		   	
-		   	"tempPatamar":[25],
-	      
-		-> Tempo dos patamares: (em minutos)  
-		   	
-		   	"minPatamar":[10],
-	          
-		-> Temperatura de fervura:  (em °C)    
-		   	
-		   	"tempFervura":200,
-	     
-		-> Tempo em fervura: (em minutos)   
-		   	
-		   	"minFervura":5,
-	     
-		-> Quantidade e nomes das adições:  
-		   	
-		   	"nomeAdicao":["Nome adicao editado"],    
-	     
-		-> Quantidade de adição: (em gramas)
-		   	
-		   	"gramasAdicao":[250],
-	     
-		-> Tempo de cada adição: (em minutos)
-		   	
-		   	"minAdicao":[20],
-	     
-		-> Quantidade e nome dos Whirpools: 
-		   	
-		   	"nomeWhirpool":["Nome do Whirpool editado"],
-	     
-		-> Tempo em cada Whirpool: (em minutos)
-		   	
-		   	"minWhirpool":[9],
-	     
-		-> Tempo de descanso: (em minutos)
-		   	
-		   	"minDescanso":30}
-     
-	- Exemplo:
-     
+
+	*Obs: valem as 3 partes e as regras da criação. A diferença é o "cmd" e o número da receita (de 1 até a quantidade gravada), que escolhe qual será alterada:
+
+			"receita":[1,"nome editado"],
+
+	- Exemplo da parte 1:
+
 			{"header":"4E",
 			 "product":"0002",
 			 "type":"D002",
 			 "id":"1020ABC01",
 			 "typeCmd":"CC",
 			 "cmd":"02",
-			 "receita":[1,"Receita Exemplo"],
+			 "receita":[1,"Exemplo"],
 			 "tempPatamar":[25],
 			 "minPatamar":[10],
 			 "tempFervura":80,
-			 "minFervura":8,
-			 "nomeAdicao":["Adicao Exemplo"],
+			 "minFervura":8}
+
+	- Exemplo da parte 2:
+
+			{"header":"4E",
+			 "product":"0002",
+			 "type":"D002",
+			 "id":"1020ABC01",
+			 "typeCmd":"CC",
+			 "cmd":"02",
+			 "receita":[1,"Exemplo"],
+			 "nomeAdicao":["Lupulo"],
 			 "gramasAdicao":[250],
-			 "minAdicao":[5],
-			 "nomeWhirpool":["Whirpool Exemplo"],
-			 "minWhirpool":[12],
+			 "minAdicao":[5]}
+
+	- Exemplo da parte 3:
+
+			{"header":"4E",
+			 "product":"0002",
+			 "type":"D002",
+			 "id":"1020ABC01",
+			 "typeCmd":"CC",
+			 "cmd":"02",
+			 "receita":[1,"Exemplo"],
+			 "minWhirlpool":[12],
 			 "minDescanso":25}
 
 --------------------------------------------------------------------------
-	
+
 	03 - Subcabeçalho para APAGAR uma receita:
       
 		- Necessário apenas o número da receita à ser apagada: 
@@ -283,11 +297,21 @@
 			 "cmd":"05",
 			 "vKey":"UP"}
 
+	- Exemplo de resposta: (as configurações e funções administrativas respondem do mesmo jeito)
+
+			{"header":"4E",
+			 "product":"0002",
+			 "type":"D002",
+			 "id":"1020ABC01",
+			 "typeCmd":"CC",
+			 "cmd":"5",
+			 "code":["A1"]}
+
 ###### Configurações
 
 	06 - Subcabeçalho para configurar o máximo de patamares:
      
-    	- Necessário apenas o máximo de patamares desejado:
+    	- Necessário apenas o máximo de patamares desejado (1 à 10; fora disso responde "E2"):
      
 			..."maxPatamar":"10"}
      
@@ -323,7 +347,7 @@
 
 	08 - Subcabeçalho para configurar o PWM para Setpoint:
      
-    	- Necessário apenas o PWM desejado:
+    	- Necessário apenas o PWM desejado, em % (10 à 100; fora disso responde "E2"):
      
 			..."setPWM":"75"}
      
@@ -340,6 +364,8 @@
 --------------------------------------------------------------------------
 
 	09 - Subcabeçalho para configurar Data e Hora:
+
+	*Obs: só funciona no firmware compilado com o relógio (FUNCTIONS_CLOCK), que hoje está desligado. Sem ele o comando não tem efeito nem resposta.
      
     	- Configurar os segundos:
      
@@ -367,9 +393,9 @@
      
 			"mes":"01",
      
-    	- Configurar o ano:
+    	- Configurar o ano, com dois dígitos:
      
-			"ano":"2019"}
+			"ano":"19"}
         
 	- Exemplo:
      
@@ -378,14 +404,14 @@
 			 "type":"D002",
 			 "id":"1020ABC01",
 			 "typeCmd":"CC",
-			 "cmd":"05",
+			 "cmd":"09",
 			 "segundos":"00",
 			 "minutos":"30",
 			 "horas":"09",
 			 "diaDaSemana":"2",	
 			 "diaDoMes":"15",
 			 "mes":"01",
-			 "ano":"2019"}
+			 "ano":"19"}
 
 	--------------------------------------------------------------------------
 
@@ -463,7 +489,7 @@
      
 			..."action":"01"}      
 
-    - Necessário definir o tempo:
+    - Necessário definir o tempo (0 à 255; fora disso responde "E2"):
      
 			..."operatingTime":"10"}
 
@@ -488,6 +514,8 @@
 
 	0D - Subcabeçalho para alterar o fator de calibração:
      
+    *Obs: o fator aceito vai de 1 à 10. Fora disso, ou sem litros contados no ajuste automático, responde "E2" e mantém o atual.
+
     - Caso queira inserir diretamento o fator de calibração, coloque algum dado no campo "calFactor" e zera o campo realLiters":
      		
      		..."calFactor":"4.5"}
@@ -567,7 +595,8 @@
 | Nome                   | Tipo ("typeCmd") | Faixa ("cmd")|
 |------------------------|------------------|--------------|
 | Receitas               | FF   	 	    | 01           |
-| Configurações          | FF               | 02, 0D à FF  |
+| Configurações          | FF               | 02, 0D à 10  |
+| Número de série        | FF               | FF           |
 | Tela atual			 | FF				| 03		   |
 
 ###### Receitas
@@ -587,6 +616,26 @@
 			 "typeCmd":"FF",
 			 "cmd":"01",
 			 "receita":[1,""]}
+
+	- Exemplo de resposta:
+
+			{"header":"4E",
+			 "product":"0002",
+			 "type":"D002",
+			 "id":"1020ABC01",
+			 "typeCmd":"FF",
+			 "cmd":"01",
+			 "receita":[1,"Exemplo"],
+			 "tempPatamar":[75],
+			 "minPatamar":[15],
+			 "tempFervura":100,
+			 "minFervura":10,
+			 "nomeAdicao":["Lupulo"],
+			 "gramasAdicao":[500],
+			 "minAdicao":[2],
+			 "minWhirlpool":[20],
+			 "minDescanso":15,
+			 "code":["A2"]}
 
 ###### Configurações
 
@@ -612,7 +661,7 @@
 			 "qtdeMaxPatamar":"7",
 			 "pwmSetpoint":"95",
 			 "tempoEnvioBrassagem":"1",
-			 "grauPorMinuto":"1.0",
+			 "grauPorMinuto":"1.00",
 			 "code":["A2"]}
 
 	0D - Subcabeçalho para solicitar o fator de calibração:
@@ -622,9 +671,19 @@
 			{"header":"4E",
 			 "product":"0002",
 			 "type":"D002",
+			 "id":"1020ABC01",
+			 "typeCmd":"FF",
+			 "cmd":"0D"}
+
+	- Exemplo de resposta:
+
+			{"header":"4E",
+			 "product":"0002",
+			 "type":"D002",
+			 "id":"1020ABC01",
 			 "typeCmd":"FF",
 			 "cmd":"0D",
-			 "calFactor":"4.5",
+			 "calFactor":"4.50",
 			 "code":["A2"]}
 
 	0E - Subcabeçalho para solicitar o tempo de envio da leitura AC:
@@ -634,6 +693,16 @@
 			{"header":"4E",
 			 "product":"0002",
 			 "type":"D002",
+			 "id":"1020ABC01",
+			 "typeCmd":"FF",
+			 "cmd":"0E"}
+
+	- Exemplo de resposta:
+
+			{"header":"4E",
+			 "product":"0002",
+			 "type":"D002",
+			 "id":"1020ABC01",
 			 "typeCmd":"FF",
 			 "cmd":"0E",
 			 "time":"10",
@@ -646,6 +715,16 @@
 			{"header":"4E",
 			 "product":"0002",
 			 "type":"D002",
+			 "id":"1020ABC01",
+			 "typeCmd":"FF",
+			 "cmd":"0F"}
+
+	- Exemplo de resposta:
+
+			{"header":"4E",
+			 "product":"0002",
+			 "type":"D002",
+			 "id":"1020ABC01",
 			 "typeCmd":"FF",
 			 "cmd":"0F",
 			 "time":"10",
@@ -658,12 +737,22 @@
 			{"header":"4E",
 			 "product":"0002",
 			 "type":"D002",
+			 "id":"1020ABC01",
+			 "typeCmd":"FF",
+			 "cmd":"10"}
+
+	- Exemplo de resposta:
+
+			{"header":"4E",
+			 "product":"0002",
+			 "type":"D002",
+			 "id":"1020ABC01",
 			 "typeCmd":"FF",
 			 "cmd":"10",
-			 "status":"01",
-			 "kp":"1.5",
-			 "ki":"2.5",
-			 "kd":"3.5",
+			 "status":"1",
+			 "kp":"1.50",
+			 "ki":"2.50",
+			 "kd":"3.50",
 			 "code":["A2"]}
 
 	FF - Subcabeçalho para solicitar o número de série/Id:
@@ -673,10 +762,21 @@
 			{"header":"4E",
 			 "product":"0002",
 			 "type":"D002",
+			 "id":"1020ABC01",
 			 "typeCmd":"FF",
 			 "cmd":"FF"}
 
-###### Receitas
+	- Exemplo de resposta:
+
+			{"header":"4E",
+			 "product":"0002",
+			 "type":"D002",
+			 "id":"1020ABC01",
+			 "typeCmd":"FF",
+			 "cmd":"FF",
+			 "code":["A2"]}
+
+###### Tela atual
 
 	03 - Subcabeçalho para solicitar a tela atual:	
      
@@ -687,9 +787,19 @@
 			 "type":"D002",
 			 "id":"1020ABC01",
 			 "typeCmd":"FF",
-			 "cmd":"01",
+			 "cmd":"03"}
+
+	- Exemplo de resposta: ("opcao" só vem se a tela tiver uma opção escolhida; na tela de senha vem "digitado")
+
+			{"header":"4E",
+			 "product":"0002",
+			 "type":"D002",
+			 "id":"1020ABC01",
+			 "typeCmd":"FF",
+			 "cmd":"03",
 			 "tela":"Menu Principal",
-			 "opcao":"Escolhe receita"}
+			 "opcao":"Escolhe receita",
+			 "code":["A2"]}
 
 #### Respostas à comandos e solicitações
 
@@ -715,73 +825,80 @@
 | E14      | Código de brassagem: aguardar o fim para comandos  |
 | E15      | Código de número de série inválido					|
 
+	*Obs: hoje o equipamento não responde a tipo, comando ou solicitação desconhecidos: E7, E8 e E9 ficam só no controle interno. A resposta "E15" não traz "id", "typeCmd" nem "cmd".
+
 #### Dados enviados por serial durante brassagem
 
-* À cada 1 segundo, durante a brassagem, o equipamento envia via serial os dados da brassagem.
+* Durante a brassagem, depois da conexão (CC/00), o equipamento envia via serial os dados da brassagem, no intervalo definido em CC/0B.
+* "cmd" é "2", e não "02", o que os distingue da resposta das configurações (FF/02).
+* "restante" vem em segundos; "proximo" e "tempo" vêm em "mm:ss".
 
--> Patamares:
-	                        	        
+-> Patamares: ("status": "1" rampa | "2" patamar; "pwm" em %; "tempo" é o que falta)
+
 	- Exemplo:
-            
+
 			{"header":"4E",
 			 "product":"0002",
 			 "type":"D002",
+			 "id":"1020ABC01",
 			 "typeCmd":"FF",
-			 "cmd":2,
-			 "temp":25,
-			 "status":"PATAMAR",
-			 "pwm":80,
-			 "speed":100,
-			 "patamar":1,
-			 "tempo":60, (segundos)
-			 "cmd":"A1"}
+			 "cmd":"2",
+			 "temp":"25.00",
+			 "status":"2",
+			 "pwm":"80.00",
+			 "speed":"1.00",
+			 "patamar":"1",
+			 "tempo":"15:00",
+			 "code":["A1"]}
 
--> Fervura/adições:
-	                        	        
+-> Fervura/adições: ("restante" e "proximo" são o tempo até a próxima adição, "tempo" é o decorrido)
+
 	- Exemplo:
-            
+
 			{"header":"4E",
 			 "product":"0002",
 			 "type":"D002",
+			 "id":"1020ABC01",
 			 "typeCmd":"FF",
-			 "cmd":2,
-			 "restante":5000,       (tempo restante, segundos)
-			 "proximo":60,          (tempo adição, segundos)
-			 "nAdicao":1,
-			 "tempo":60,            (segundos)
-			 "cmd":"A1"}
+			 "cmd":"2",
+			 "restante":"60",
+			 "proximo":"01:00",
+			 "nAdicao":"1",
+			 "pwm":"80.00",
+			 "tempo":"01:00",
+			 "code":["A1"]}
 
--> Whirpool:
-	                        	        
-	                        	        
+-> Whirlpool:
+
 	- Exemplo:
-            
+
 			{"header":"4E",
 			 "product":"0002",
 			 "type":"D002",
+			 "id":"1020ABC01",
 			 "typeCmd":"FF",
-			 "cmd":2,
-			 "restante":5000,       (tempo restante, segundos)
-			 "proximo":60,          (tempo whirpool, segundos)
-			 "nWhirlpool":1,
-			 "tempo":60,            (segundos)
-			 "cmd":"A1"}
+			 "cmd":"2",
+			 "restante":"60",
+			 "proximo":"01:00",
+			 "nWhirlpool":"1",
+			 "tempo":"01:00",
+			 "code":["A1"]}
 
 -> Descanso:
-	                        	        
-	                        	        
+
 	- Exemplo:
-            
+
 			{"header":"4E",
 			 "product":"0002",
 			 "type":"D002",
+			 "id":"1020ABC01",
 			 "typeCmd":"FF",
-			 "cmd":2,
-			 "restante":5000,       (tempo restante, segundos)
-			 "proximo":60,          (tempo descanso, segundos)
-			 "nDescanso":1,
-			 "tempo":60,            (segundos)
-			 "cmd":"A1"}
+			 "cmd":"2",
+			 "restante":"60",
+			 "proximo":"01:00",
+			 "nDescanso":"1",
+			 "tempo":"01:00",
+			 "code":["A1"]}
 
 #### EE - Cabeçalho de evento
 
@@ -840,7 +957,7 @@
 			 "id":"1020ABC01",
 			 "typeCmd":"EE",
 			 "cmd":"02",
-			 "temp":"25.0"}
+			 "temp":"25.00"}
 
 ###### Fluxo
 
@@ -859,7 +976,7 @@
 
 ###### Leitura AC
 
-	04 - Subcabeçalho para evento de leitura AC: 00 - não presente | 01 - presente	
+	04 - Subcabeçalho para evento de leitura AC: 0 - não presente | 1 - presente	
 
 	- Exemplo:
      
@@ -869,7 +986,7 @@
 			 "id":"1020ABC01",
 			 "typeCmd":"EE",
 			 "cmd":"04",
-			 "ac":"01"}
+			 "ac":"1"}
 
 #### Envio das telas atuais do Hardware para o app
 
@@ -878,9 +995,13 @@
 	- Exemplo:
             
 			{"header":"4E",
-       		 "product":"0002",  
-			 "type":"D002",                      
-			 "tela": "Menu Principal"}
+			 "product":"0002",
+			 "type":"D002",
+			 "id":"1020ABC01",
+			 "tela":"Menu Principal",
+			 "opcao":"Escolhe receita"}
+
+	*Obs: "opcao", "digitado" e "status" só vêm quando a tela os usa.
 
 #### Tabela de descrição e especificação das telas
 
@@ -898,24 +1019,26 @@
 
 #### Tabelas de máximos, mínimos e defaults dos parâmetros
 
+* São os limites conferidos nas receitas que vêm do APP. O equipamento guarda até 5 receitas.
+
 | Patamares     | Máximo | Mínimo | Default |
 |---------------|--------|--------|---------|
 | Quantidade    |   10   |    1   |    2    |
-| Tempo (min)   |  300   |    0   |    5    |
+| Tempo (min)   |  300   |    1   |    5    |
 | Temperatura   |  100   |    1   |   25    |
 
 | Fervura       | Máximo | Mínimo | Default |
 |---------------|--------|--------|---------|
 | Temperatura   |  200   |   25   |   100   |
-| Tempo (min)   |  500   |    1   |    60   |
+| Tempo (min)   |  500   |    5   |    60   |
 
 | Adições       | Máximo | Mínimo | Default |
 |---------------|--------|--------|---------|
 | Total         |    5   |    0   |     1   |
 | Quantidade(g) |  500   |    1   |    10   |
-| Tempo (min)   |   60   |    0   |    15   |
+| Tempo (min)   | o da fervura, até 255 |    1   |    15   |
 
-| Whirpool      | Máximo | Mínimo | Default |
+| Whirlpool     | Máximo | Mínimo | Default |
 |---------------|--------|--------|---------|
 | Total         |    2   |    0   |     2   |
 | Tempo (min)   |   60   |    0   |    10   |

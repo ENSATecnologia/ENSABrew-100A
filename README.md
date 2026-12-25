@@ -76,7 +76,7 @@ O repositorio reune firmware, bibliotecas, protocolo, projeto mecanico, PCB e lo
 - Reduzir o uso restante de `String` nas telas de configuracao, edicao de receita e mensagens dinamicas do display.
 - Tratar explicitamente pacote incompleto, pacote excedido e erro de autenticacao, sem depender de comportamento implcito do loop.
 - Separar melhor codigo do projeto e dependencias vendorizadas, para facilitar manutencao e auditoria.
-- Manter o contrato do protocolo centralizado no arquivo `Protocol/protocolo ENSABrew.md`.
+- Manter o contrato do protocolo centralizado no arquivo `Protocol/protocolo ENSABrew.md`. Os comandos, com exemplos conferidos contra o firmware, estao em `Protocol/protocolo EZBREW.md`.
 
 ### Observacao
 
@@ -164,7 +164,7 @@ This repository gathers firmware, libraries, protocol, mechanical project, PCB a
 - Reduce the remaining `String` usage in configuration screens, recipe editing and dynamic display messages.
 - Handle incomplete packets, oversized packets and authentication failures explicitly instead of relying on loop behavior.
 - Separate project code from vendored dependencies more clearly to simplify maintenance and auditability.
-- Keep the protocol contract centralized in `Protocol/protocolo ENSABrew.md`.
+- Keep the protocol contract centralized in `Protocol/protocolo ENSABrew.md`. The commands, with examples checked against the firmware, are in `Protocol/protocolo EZBREW.md` (Portuguese).
 
 ### Note
 
