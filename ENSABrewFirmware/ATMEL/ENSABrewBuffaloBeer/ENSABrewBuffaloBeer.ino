@@ -361,8 +361,8 @@ boolean _contaTempo = false;
 
 byte numPatamar;
 byte qtdePatamar;
-unsigned int tempoInicial; // Sem sinal: um patamar somado ao tempo manual passa de 32767 s
-int tempoProximo;
+volatile unsigned int tempoInicial; // Sem sinal: um patamar somado ao tempo manual passa de 32767 s
+volatile int tempoProximo;
 
 byte statusFase;
 
@@ -393,9 +393,9 @@ long tempoRestante = 0;
 // Tempo de controle do SetPoint - 1 minuto
 #define TIME_SET_POINT_RISE		60
 // Temporizador de subida do setPoint
-uint8_t wtdRiseSetPoint = 0;
+volatile uint8_t wtdRiseSetPoint = 0;
 // Controle da temperatura do SetPoint
-float actualTempSetPoint = 0;
+volatile float actualTempSetPoint = 0;
 
 // ----------------------------------------------------------------------- //
 // Temporizadores
@@ -411,7 +411,7 @@ uint8_t wdt3000ms = TIMER_3000ms;
 uint8_t wdtDadosBrassagem;
 uint8_t wdtTimesTemperatura = TIME_READ_TEMPERATURE;
 
-int wdtTimesDisplay;
+volatile int wdtTimesDisplay;
 int wdtTimesBlink;
 long wdtPwmFull;
 
@@ -498,9 +498,9 @@ volatile byte Npulse = 0;
 // Contagem de volume 
 
 float volumeDigitado;
-float flow = 0.0;
-float milli = 0.0;
-float liters = 0.0;
+volatile float flow = 0.0;
+volatile float milli = 0.0;
+volatile float liters = 0.0;
 
 uint8_t wdtResetFluxo;
 boolean _flagResetFluxo;

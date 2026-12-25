@@ -129,7 +129,7 @@ void startDisplay(void )
 	  {
 	    oled.clear();
 	    oled.setCursor(0, 0);
-	    wdtTimesDisplay = 0;
+	    carregaTempoTela(0);
 	    _rewriteDisplay = true;
 	  }
 	  passoAnterior = passoMaquina;
@@ -393,7 +393,7 @@ void printDisplay(String prMsgLinha1, String prMsgLinha2, unsigned long prTempoM
 	if(prTempoMsg > 1)
 	{
 		// Carrega o tempo da mensagem
-		wdtTimesDisplay = prTempoMsg;
+		carregaTempoTela(prTempoMsg);
 		// A espera da mensagem é limitada: cada uma recomeça o tempo do watchdog
 		wdt_reset();
 		do 
@@ -413,7 +413,7 @@ void printDisplay(String prMsgLinha1, String prMsgLinha2, unsigned long prTempoM
 
 			#endif
 		  
-		} while (wdtTimesDisplay > 0); 
+		} while (leTempo(wdtTimesDisplay) > 0); 
 		
 		#if(DISPLAY_TYPE == DISPLAY_OLED)
 
@@ -534,14 +534,15 @@ void printFluxo(void )
 	auxString[0].reserve(17); 
   	auxString[1].reserve(17);
 
-	auxString[0] = "Fluxo:  " + String(flow) + "L/min";
-	auxString[1] = "Litros: " + String(liters) + "L";
+	auxString[0] = "Fluxo:  " + String(leValor(flow)) + "L/min";
+	float auxLiters = leValor(liters);
+	auxString[1] = "Litros: " + String(auxLiters) + "L";
 
 	// Verifica se o nível não está zerado e se o alarme está ativado
-	if ((liters > 0) && (volumeDigitado > 0)) 
+	if ((auxLiters > 0) && (volumeDigitado > 0)) 
 	{
 		// Verifica se atingiu o alarme
-		if (liters >= volumeDigitado) 
+		if (auxLiters >= volumeDigitado) 
 		{
 			auxString[0] = F(" Alarme Volume  ");
 			auxString[1] = F(" Atingiu Limite!");

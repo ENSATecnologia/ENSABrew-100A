@@ -100,8 +100,7 @@ void loopProducao(void )
         desligaLeds();
         valorTempoManual = 0;
         _contaTempo = false; //Quando "false" paraliza o "tempoDecorrido" durante chegada no patamar
-        tempoInicial = 0;
-        tempoProximo = 0;
+        zeraTempos();
 
         if(receitaSel.statusBrassagem != _STOP)
           wdtDadosBrassagem = configGeral.tempoEnvioBrassagem;
@@ -365,8 +364,7 @@ void loopBrassagem(void )
       valorTempoManual = 0; // O ajuste manual vale só para o patamar em que foi feito
       _pwmFull = false;
       _loadTimerPwm = false;
-      tempoInicial = 0;
-      tempoProximo = 0;
+      zeraTempos();
 
       if(_connectedAPP)
         wdtDadosBrassagem = configGeral.tempoEnvioBrassagem;
@@ -385,8 +383,7 @@ void loopBrassagem(void )
       valorTempoManual = 0; // O ajuste manual vale só para o patamar em que foi feito
       _pwmFull = false;
       _loadTimerPwm = false;
-      tempoInicial = 0;
-      tempoProximo = 0;
+      zeraTempos();
       
       if(_connectedAPP)
         wdtDadosBrassagem = configGeral.tempoEnvioBrassagem;
@@ -396,8 +393,7 @@ void loopBrassagem(void )
         _temperaturaMaxEntrou = false;
         _contaTempo = false;
         numPatamar = 0;
-        tempoInicial = 0;
-        tempoProximo = 0;
+        zeraTempos();
         
         if(_connectedAPP)
           wdtDadosBrassagem = configGeral.tempoEnvioBrassagem;
@@ -417,7 +413,7 @@ void loopBrassagem(void )
       if (numPatamar == 255) 
       { 
         numPatamar = 0;
-        tempoInicial = 0;
+        zeraTempoInicial();
         _derrubaMalte = false;
         
         if(_connectedAPP)
@@ -494,8 +490,7 @@ void executaProducao(void )
 {
   _temperaturaMaxEntrou = false;
   numPatamar = 0;
-  tempoInicial = 0;
-  tempoProximo = 0;
+  zeraTempos();
   _contaTempo = false;
   qtdePatamar = receitaSel.qtdePatamar;
   bipAcerto();
@@ -580,8 +575,7 @@ void executaFervura(void )
 {
   desligaLeds();
   _temperaturaMaxEntrou = false;
-  tempoInicial = 0;
-  tempoProximo = 0;
+  zeraTempos();
   numPatamar = 0;
   valorTempoManual = 0;
   _contaTempo = false;
@@ -651,8 +645,7 @@ void loopFervura(void )
     else if (_KEY_LEFT) 
     {
       _contaTempo = false;
-      tempoInicial = 0;
-      tempoProximo = 0;
+      zeraTempos();
       
       receitaSel = regReceita[idReceitaSel];
       receitaSel.statusBrassagem = _PRODUCAO;
@@ -765,8 +758,7 @@ void executaWhirlpool(void )
 {
   desligaLeds();
   _temperaturaMaxEntrou = false;
-  tempoInicial = 0;
-  tempoProximo = 0;
+  zeraTempos();
   numPatamar = 0;
   _contaTempo = false;
   patamar[0].tempo = receitaSel.qtdeMinWhirlpool;
@@ -809,16 +801,15 @@ void loopWhirlpool(void )
       // entradaTempoManual(F("Tempo"), valorTempoManual, -500, 500);
       // valorTempoManual = valorDigitado;
       if (_KEY_UP)
-        tempoProximo = tempoProximo - 60;
+        somaTempoProximo(-60);
       else if (_KEY_DOWN)
-        tempoProximo = tempoProximo + 60;
+        somaTempoProximo(60);
       return;
     }
 
     else if (_KEY_RIGHT) 
     {
-      tempoInicial = 0;
-      tempoProximo = 0;
+      zeraTempos();
       valorTempoManual = 0;
 
       numWhirlpool++;
@@ -840,8 +831,7 @@ void loopWhirlpool(void )
     {
       receitaSel.statusBrassagem = _FERVURA;
       _contaTempo = false;
-      tempoInicial = 0;
-      tempoProximo = 0;
+      zeraTempos();
       passoMaquina = mEXECUTA_FERVURA;
       
       if(_connectedAPP)
@@ -887,8 +877,7 @@ void executaDescanso(void )
 {
   desligaLeds();
   _temperaturaMaxEntrou = false;
-  tempoInicial = 0;
-  tempoProximo = 0;
+  zeraTempos();
   numPatamar = 0;
   patamar[0].tempo = receitaSel.qtdeMinDescanso;
   qtdePatamar = 1;
@@ -936,8 +925,7 @@ void loopDescanso(void )
     else if (_KEY_LEFT) 
     {
       _contaTempo = false;
-      tempoInicial = 0;
-      tempoProximo = 0;
+      zeraTempos();
 
       if(_connectedAPP)
         wdtDadosBrassagem = configGeral.tempoEnvioBrassagem;
@@ -958,14 +946,14 @@ void loopDescanso(void )
     else if ((_KEY_UP || _KEY_DOWN) && contandoTempo()) 
     {
       if (_KEY_UP)
-        tempoProximo = tempoProximo - 60;
+        somaTempoProximo(-60);
       else if (_KEY_DOWN)
-        tempoProximo = tempoProximo + 60;
+        somaTempoProximo(60);
       return;
     }
     if (_KEY_ESC || auxKeyEsc) 
     {
-      tempoInicial = 0;
+      zeraTempoInicial();
       _derrubaMalte = false;
       receitaSel.statusBrassagem = _STOP;
       qtdePatamar = receitaSel.qtdePatamar;
@@ -1013,7 +1001,7 @@ void processaFervura(void )
     if (tempoRestante <= tempoAdicao) 
     {
       disparaAquecimento(mediaTemperature);
-      tempoProximo = 0;
+      zeraTempoProximo();
       passoMaquina = mADICAO_FERVURA;
       return;
     }
@@ -1043,7 +1031,7 @@ void processaWhirlpool(int tempoRestanteWhirlpool)
       // Aviso sonoro
       bipAtencao();
       // Zera os temporizadores
-      tempoInicial = 0; tempoProximo = 0;
+      zeraTempos();
       
       // Atualiza o whirlpool
       numWhirlpool++;
@@ -1094,7 +1082,7 @@ void processaDescanso(int tempoRestanteDescanso)
       // Aviso sonoro
       bipAtencao();
       // Zera os temporizadores
-      tempoInicial = 0; tempoProximo = 0;
+      zeraTempos();
       
       // Atualiza o whirlpool
       numDescanso++;
@@ -1135,8 +1123,7 @@ void fimProducao(void )
   desligaLeds();
   valorTempoManual = 0;
   _contaTempo = false; //Quando "false" paraliza o "tempoDecorrido" durante chegada no patamar
-  tempoInicial = 0;
-  tempoProximo = 0;
+  zeraTempos();
 
   if(receitaSel.statusBrassagem != _STOP && _connectedAPP)
     wdtDadosBrassagem = configGeral.tempoEnvioBrassagem;
@@ -1458,7 +1445,7 @@ void setStatusFase(float prTemperatura)
       }
     }
   }
-  else if (prTemperatura < tempMax && passoMaquina == mLOOP_BRASSAGEM && tempoInicial > 0) 
+  else if (prTemperatura < tempMax && passoMaquina == mLOOP_BRASSAGEM && leTempo(tempoInicial) > 0) 
   {
     desligaLeds();
     if(!_contaTempo && _connectedAPP) 

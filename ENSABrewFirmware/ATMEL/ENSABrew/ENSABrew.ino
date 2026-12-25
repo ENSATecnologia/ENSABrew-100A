@@ -552,9 +552,9 @@ volatile uint16_t Npulse = 0;
 // Contagem de volume 
 
 float volumeDigitado;
-float flow = 0.0;
-float milli = 0.0;
-float liters = 0.0;
+volatile float flow = 0.0;
+volatile float milli = 0.0;
+volatile float liters = 0.0;
 
 uint8_t wdtResetFluxo;
 boolean _flagResetFluxo;

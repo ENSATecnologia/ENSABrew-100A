@@ -33,7 +33,8 @@ void loopProducao(void )
   // ------------------------------------------------------------------------------------- //
   // Calcula o tempo restante
 
-  tempoRestante = ((long)patamar[numPatamar].tempo + valorTempoManual) * 60 - tempoInicial;
+  unsigned int auxTempoInicial = leTempo(tempoInicial);
+  tempoRestante = ((long)patamar[numPatamar].tempo + valorTempoManual) * 60 - auxTempoInicial;
 
   // Se estiver no patamar, controla o envio de acordo com o tempo
   if(statusFase == PATAMAR)
@@ -67,7 +68,7 @@ void loopProducao(void )
 
     auxSendData += String(numPatamar+1) + F("|");
     auxSendData += String((float)mediaTemperature, 1) + F("|");
-    auxSendData += String((float)actualTempSetPoint, 1) + F("|");
+    auxSendData += String(leValor(actualTempSetPoint), 1) + F("|");
     auxSendData += String(tempoRestante) + F("|");
     auxSendData += String(digitalRead(PINO_RELAY1));
 
@@ -89,7 +90,7 @@ void loopProducao(void )
   // ------------------------------------------------------------------------------------- //
   // Avança o patamar caso tenha finalizado o tempo
 
-  if (tempoInicial > 0 && tempoRestante <= 0) 
+  if (auxTempoInicial > 0 && tempoRestante <= 0) 
   {
     // Avança o patamar
     advancePatamar();
@@ -118,7 +119,7 @@ void loopProducao(void )
     float actualTempShow = patamar[numPatamar].temperaturaMax;
     // Se estiver em RAMPA, mostra a temperatura do patamar subindo
     if(statusFase == RAMPA) 
-      actualTempShow = actualTempSetPoint;
+      actualTempShow = leValor(actualTempSetPoint);
 
     // Carrega a mensagem
     // auxString[0] = String(getStatusFase() + " - " + String(numPatamar + 1) + "/" + String(qtdePatamar));
@@ -160,16 +161,20 @@ void loopProducao(void )
 
 void setpointRiseControl(void )
 {
+  // Lido uma vez: a interrupção soma 0.1 durante a subida
+  float auxSetPoint = leValor(actualTempSetPoint);
+
   // Se a temperatura do SetPoint atingiu a temperatura prograda
-  if(actualTempSetPoint >= patamar[numPatamar].temperaturaMax)
+  if(auxSetPoint >= patamar[numPatamar].temperaturaMax)
   {
     // Reseta o temporizador se subida do SetPoint
     wtdRiseSetPoint = 0;
     // Fixa a temperatura do SetPoint na temperatura programada
-    actualTempSetPoint = patamar[numPatamar].temperaturaMax;
+    auxSetPoint = patamar[numPatamar].temperaturaMax;
+    { uint8_t auxSREG = SREG; cli(); actualTempSetPoint = auxSetPoint; SREG = auxSREG; }
 
     // Se a temperatura atual atingiu a temperatura programada
-    if(mediaTemperature >= actualTempSetPoint)
+    if(mediaTemperature >= auxSetPoint)
     {
       // Aviso sonoro
       bipOK();
@@ -183,7 +188,7 @@ void setpointRiseControl(void )
       return;
     }
     // Se ainda falta chegar, aquece: com o relé desligado a etapa ficaria presa na RAMPA
-    else if(mediaTemperature < actualTempSetPoint)
+    else if(mediaTemperature < auxSetPoint)
     {
       // Aciona o relé
       digitalWrite(PINO_RELAY1, HIGH);
@@ -195,10 +200,10 @@ void setpointRiseControl(void )
   }
 
   // Se o SetPoint está '0.3°C' mais que o sensor
-  else if(actualTempSetPoint > (mediaTemperature + 0.3))
+  else if(auxSetPoint > (mediaTemperature + 0.3))
   {
     // Se atingiu a temperatura configura
-    if(actualTempSetPoint == patamar[numPatamar].temperaturaMax)
+    if(auxSetPoint == patamar[numPatamar].temperaturaMax)
     {
       // Reseta o temporizador se subida do SetPoint
       wtdRiseSetPoint = 0;
@@ -224,7 +229,7 @@ void setpointRiseControl(void )
   }
 
   // Se a temperatura do sensor já atingiu a temperatura do SetPoint
-  else if(mediaTemperature >= actualTempSetPoint)
+  else if(mediaTemperature >= auxSetPoint)
   {
     // Desaciona o relé para aguardar a diferença de temperatura
     digitalWrite(PINO_RELAY1, LOW);
@@ -248,7 +253,7 @@ void loadControlSetPoint(void )
   // Status -> RAMPA
   statusFase = RAMPA;
   // Carrega a temperatura atual
-  actualTempSetPoint = mediaTemperature;
+  { uint8_t auxSREG = SREG; cli(); actualTempSetPoint = mediaTemperature; SREG = auxSREG; }
   // Carrega 1 minuto para controle do SetPoint
   wtdRiseSetPoint = TIME_SET_POINT_RISE;
   // Desaciona o relé para aguardar a diferença de temperatura
@@ -308,7 +313,7 @@ void resetSetPointParameters(void )
   // Reseta o temporizador
   wtdRiseSetPoint = 0;
   // Reseta a temperatura
-  actualTempSetPoint = 0;
+  { uint8_t auxSREG = SREG; cli(); actualTempSetPoint = 0; SREG = auxSREG; }
 }
 
 //WWWWWWWWWW*********************************************************************************
@@ -366,7 +371,7 @@ void loopBrassagem(void )
       // Reseta das dos PWM
       _pwmFull = false; _loadTimerPwm = false;
       // Reseta a temporização
-      _contaTempo = false; tempoInicial = 0; tempoProximo = 0;
+      _contaTempo = false; zeraTempos();
         
       // Reseta o envio de dados
       if(_connectedAPP)
@@ -473,7 +478,7 @@ void executaProducao(void )
   _temperaturaMaxEntrou = false;
 
   // Reseta a temporização
-  _contaTempo = false; tempoInicial = 0; tempoProximo = 0;
+  _contaTempo = false; zeraTempos();
 
   // --------------------------------------------------------- //
   // Reseta os patamares
@@ -537,7 +542,7 @@ void advancePatamar(void )
   // Salva patamar como concluido
   // receitaSel.patamar[numPatamar].concluido = true; 
   // Reseta temporização
-  _contaTempo = false; tempoInicial = 0; tempoProximo = 0; valorTempoManual = 0;
+  _contaTempo = false; zeraTempos(); valorTempoManual = 0;
 
   // Salva receita
   // salvaReceita(receitaSel);
@@ -592,7 +597,7 @@ void fimProducao(boolean auxMoment)
   desligaLeds();
   
   // Reseta temporização
-  _contaTempo = false; tempoInicial = 0; tempoProximo = 0; valorTempoManual = 0;
+  _contaTempo = false; zeraTempos(); valorTempoManual = 0;
 
   // Desliga tempo
   desligaAquecimento();
@@ -859,7 +864,7 @@ void setStatusFase(float prTemperatura)
       }
     }
   }
-  else if (prTemperatura < tempMax && passoMaquina == mLOOP_BRASSAGEM && tempoInicial > 0) 
+  else if (prTemperatura < tempMax && passoMaquina == mLOOP_BRASSAGEM && leTempo(tempoInicial) > 0) 
   {
     desligaLeds();
     if(!_contaTempo && _connectedAPP) 

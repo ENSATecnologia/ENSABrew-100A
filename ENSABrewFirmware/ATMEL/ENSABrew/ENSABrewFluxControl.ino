@@ -56,8 +56,7 @@ void adicionarAgua(void )
     _flagResetFluxo = false;
     
     // Cada enchimento conta a partir do zero
-    flow = 0; liters = 0;
-    milli = 0; Npulse = 0;
+    zeraFluxo();
     
     iniciaVerificaFluxo();
     passoMaquina = mCALCULA_FLUXO;
@@ -97,7 +96,7 @@ void iniciaVerificaFluxo(void )
 
 boolean verificaFalhaFluxo(void ) 
 {
-  if (Npulse != 0)
+  if (leTempo(Npulse) != 0)
     tempoUltimoPulso = millis();
 
   // Só verifica com a água aberta
@@ -156,6 +155,20 @@ void callPulse(void )
 }
 
 //WWWWWWWWWW*********************************************************************************
+// Função: zeraFluxo - Zera o fluxo, o volume e os pulsos de uma vez
+// Data  : 25/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+void zeraFluxo(void ) 
+{
+  uint8_t auxSREG = SREG;
+  cli();
+  flow = 0; liters = 0;
+  milli = 0; Npulse = 0;
+  SREG = auxSREG;
+}
+
+//WWWWWWWWWW*********************************************************************************
 // Função: calculaFluxo - Calcula o fluxo e volume de entrada
 // Data  : 09/09/2016 09:55
 // Revisão  :
@@ -194,7 +207,7 @@ void calculaFluxo(float alarmNivel)
       }
       // Se não for calibração, simplesmente para a contagem
       else {
-        Npulse = 0;
+        { uint8_t auxSREG = SREG; cli(); Npulse = 0; SREG = auxSREG; }
         _stopCountFlux = !_stopCountFlux;
         // Ao retomar, recomeça os tempos da proteção
         if (_stopCountFlux)
@@ -239,14 +252,24 @@ void calculaFluxo(float alarmNivel)
   {
     _flag1000ms = false;
     detachInterrupt(digitalPinToInterrupt(PINO_FLUXO));
-    flow = (Npulse / configGeral.calFactor);
-    milli = (flow / 60);
-    liters = liters + milli;
-    Npulse = 0;
+    // Retira os pulsos de uma vez; a conta demora e fica fora da seção protegida
+    uint8_t auxSREG = SREG; cli();
+    uint16_t auxPulsos = Npulse; Npulse = 0;
+    SREG = auxSREG;
+
+    float auxFlow = (auxPulsos / configGeral.calFactor);
+    float auxMilli = (auxFlow / 60);
+
+    // Soma sem ser cortada: a interrupção do timer também zera estes valores
+    auxSREG = SREG; cli();
+    flow = auxFlow; milli = auxMilli;
+    liters = liters + auxMilli;
+    float auxLiters = liters;
+    SREG = auxSREG;
     attachInterrupt(digitalPinToInterrupt(PINO_FLUXO), callPulse, RISING);
-    if ((liters > 0) && (alarmNivel > 0)) 
+    if ((auxLiters > 0) && (alarmNivel > 0)) 
     {
-      if (liters >= alarmNivel) 
+      if (auxLiters >= alarmNivel) 
       {
         digitalWrite(PINO_RELAY1, LOW);
 
@@ -291,8 +314,8 @@ void sendDataFlux(void )
 
   // Número do comando
   auxSendData[0] = F("03");
-  auxSendData[1] = String(flow);
-  auxSendData[2] = String(liters);
+  auxSendData[1] = String(leValor(flow));
+  auxSendData[2] = String(leValor(liters));
   
   // Envia o dado ao APP
   sendDataAPP(&auxInfoData[0], &auxSendData[0]);
@@ -310,7 +333,7 @@ boolean adjustCalFactor(float auxAdjustCalFactor, boolean auxTypeAdjust, boolean
   // Se for ajuste automático, faz o cálculo, sendo auxAdjustCalFactor os litros inseridos (reais)
   // O fator divide os pulsos: se contou menos litros do que o real, ele precisa diminuir
   if(auxTypeAdjust == _AUTO_ADJUSTMENT)
-    auxNovoFator = ((liters * configGeral.calFactor) / auxAdjustCalFactor);
+    auxNovoFator = ((leValor(liters) * configGeral.calFactor) / auxAdjustCalFactor);
   // Se for ajuste manual, fixa no valor máximo
   else if(auxNovoFator > MAX_CAL_FACTOR)
     auxNovoFator = MAX_CAL_FACTOR;
@@ -381,7 +404,6 @@ void autoCalFactor(void )
 
   // Reseta o fluxo
   volumeDigitado = 0;
-  flow = 0; liters = 0;
-  milli = 0; Npulse = 0;
+  zeraFluxo();
 }
 

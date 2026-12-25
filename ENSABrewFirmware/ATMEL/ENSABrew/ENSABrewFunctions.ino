@@ -152,6 +152,86 @@ unsigned int leTempo(volatile unsigned int &auxContador)
 }
 
 //WWWWWWWWWW*********************************************************************************
+// Função: leValor - Lê um valor com vírgula sem que a interrupção o mude no meio da leitura
+// Data  : 25/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+float leValor(volatile float &auxOrigem) 
+{
+  uint8_t auxSREG = SREG;
+  cli();
+  float auxValor = auxOrigem;
+  SREG = auxSREG;
+  return(auxValor);
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Função: zeraTempos - Zera os tempos da etapa sem ser cortada pela interrupção que os conta
+// Data  : 25/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+void zeraTempos(void ) 
+{
+  uint8_t auxSREG = SREG;
+  cli();
+  tempoInicial = 0;
+  tempoProximo = 0;
+  SREG = auxSREG;
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Função: zeraTempoInicial - Zera só o tempo decorrido sem ser cortada pela interrupção
+// Data  : 25/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+void zeraTempoInicial(void ) 
+{
+  uint8_t auxSREG = SREG;
+  cli();
+  tempoInicial = 0;
+  SREG = auxSREG;
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Função: zeraTempoProximo - Zera só o próximo tempo sem ser cortada pela interrupção
+// Data  : 25/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+void zeraTempoProximo(void ) 
+{
+  uint8_t auxSREG = SREG;
+  cli();
+  tempoProximo = 0;
+  SREG = auxSREG;
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Função: somaTempoProximo - Avança ou atrasa o próximo tempo sem perder a contagem da interrupção
+// Data  : 25/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+void somaTempoProximo(int auxSegundos) 
+{
+  uint8_t auxSREG = SREG;
+  cli();
+  tempoProximo = tempoProximo + auxSegundos;
+  SREG = auxSREG;
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Função: carregaTempoTela - Carrega o tempo da mensagem sem ser cortada pela interrupção
+// Data  : 25/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+void carregaTempoTela(int auxTempoTela) 
+{
+  uint8_t auxSREG = SREG;
+  cli();
+  wdtTimesDisplay = auxTempoTela;
+  SREG = auxSREG;
+}
+
+//WWWWWWWWWW*********************************************************************************
 // Função: contandoTempo
 // Data  : 04/04/2017 13:45
 //WWWWWWWWWW*********************************************************************************
@@ -585,8 +665,7 @@ void clearTimers(void )
 
   valorTempoManual = 0;
   tempoRestante = 0;
-  tempoInicial = 0;
-  tempoProximo = 0;
+  zeraTempos();
 }
 
 //WWWWWWWWWW*********************************************************************************

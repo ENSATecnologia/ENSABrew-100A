@@ -26,7 +26,7 @@ void startClock(int prTempoMsg)
 {
   byte zero = 0x00;
 
-  wdtTimesDisplay = prTempoMsg;
+  carregaTempoTela(prTempoMsg);
   do {
     if (_keyPress) 
     {
@@ -82,7 +82,7 @@ void startClock(int prTempoMsg)
 
       #endif
     }
-  } while (wdtTimesDisplay > 0);
+  } while (leTempo(wdtTimesDisplay) > 0);
 }
 
 //WWWWWWWWWW*********************************************************************************
