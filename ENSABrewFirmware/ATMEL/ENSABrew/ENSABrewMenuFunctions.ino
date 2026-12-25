@@ -215,6 +215,7 @@ void menuGeneralConfig(void )
         stResp = ST_RESP_NAO;
       passoMaquina = mSET_AQUECE_VAZIA;
     }
+    else if (opcMenu == 10) passoMaquina = mSET_LIMITE_LITROS;
   }
 }
 

@@ -461,6 +461,11 @@ String enviaTela(boolean auxSendData)
       opcaoAtual = F("Void");
       break;
 
+    case mSET_LIMITE_LITROS:
+      telaAtual = F("Limite de Litros do Enchimento");
+      opcaoAtual = F("Void");
+      break;
+
     case mSET_GRAU_MINUTO:
       telaAtual = F("Grau por Minuto");
       opcaoAtual = F("Void");
@@ -472,7 +477,7 @@ String enviaTela(boolean auxSendData)
       break;
 
     case mSET_AQUECE_VAZIA:
-      telaAtual = F("Aquecer com a panela de cima vazia?");
+      telaAtual = F("Aquecer com a panela de baixo vazia?");
       if(opcaoAtual != ST_RESP_SIM && opcaoAtual != ST_RESP_NAO)
         opcaoAtual = F("Void");
       break;

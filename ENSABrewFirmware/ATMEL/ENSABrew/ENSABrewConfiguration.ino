@@ -124,6 +124,31 @@ void configMaxPatamares(void )
 }
 
 //WWWWWWWWWW*********************************************************************************
+// Função: configLimiteLitros - Máximo de litros do enchimento: o que cabe na panela de cima
+// Data  : 25/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+void configLimiteLitros(void )
+{
+	if (_keyPress && (_KEY_LEFT || _KEY_ESC)) 
+	{
+		resetDataInput(false);
+		passoMaquina = mMENU_CONFIGURACAO;
+		return;
+	}
+
+	entradaValorGeral(configGeral.limiteLitros, 1, MAX_LITROS, false);
+
+	if (_endValue) 
+	{
+		resetDataInput(false);
+		configGeral.limiteLitros = valorDigitado;
+		salvaConfigGeral(_CONFIG_MENU);
+		passoMaquina = mMENU_CONFIGURACAO;
+	}
+}
+
+//WWWWWWWWWW*********************************************************************************
 // Função: configGrauPorMinuto
 // Data  : 13/12/2019 13:50
 //WWWWWWWWWW*********************************************************************************
@@ -327,7 +352,7 @@ void generalConfigPID (void )
 }
 
 //WWWWWWWWWW*********************************************************************************
-// Função: configAqueceVazia - Permite ou não aquecer com a panela de cima vazia
+// Função: configAqueceVazia - Permite ou não aquecer com a panela de baixo vazia
 // Data  : 24/12/2026
 //WWWWWWWWWW*********************************************************************************
 

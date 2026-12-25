@@ -46,7 +46,7 @@ void adicionarAgua(void )
   if(_auxAdjustCalFactor)
     entradaValorGeral(5, 1, 10, true);
   else 
-    entradaValorGeral(30, 1, MAX_LITROS, true);
+    entradaValorGeral(30, 1, configGeral.limiteLitros, true);
   if (_endValue) 
   {
     _endValue = false;

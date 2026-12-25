@@ -155,6 +155,7 @@
 #define MAX_PWM                  100      // PWM máximo (em percentual)
 
 #define MAX_LITROS				 999	  // Quantidade máxima de litros
+#define DEFAULT_LIMITE_LITROS    47       // Limite do enchimento enquanto não for ajustado: a menor panela de cima (47, 60 ou 100 L)
 #define MAX_CAL_FACTOR			 10	      // Valor máxim do fator de calibração
 #define MIN_CAL_FACTOR			 1	      // Valor mínimo do fator de calibração
 
@@ -177,7 +178,7 @@
 #define TEMPO_WATCHDOG           WDTO_8S  // Tempo do watchdog - as mensagens de tela seguram o laço por até 2s cada
 #define MAX_SAIDA_PID            1023     // Saída máxima do PID (escala do PWM do TIMER3)
 
-// Opção "Aquecer Vazia", gravada na EEPROM. Só este valor permite aquecer com a panela de cima vazia: 
+// Opção "Aquecer Vazia", gravada na EEPROM. Só este valor permite aquecer com a panela de baixo vazia: 
 // qualquer outro (0xFF nas placas que nunca gravaram a opção) vale como NÃO
 #define AQUECE_VAZIA_NAO         0
 #define AQUECE_VAZIA_SIM         0x5A
@@ -326,6 +327,7 @@ enum passosMaquina
 	
 	mLIMPA_EEPROM      ,      // Passo LIMPA_EEPROM da máquina de estado
 	mSET_AQUECE_VAZIA  ,      // Passo SET_AQUECE_VAZIA da máquina de estado
+	mSET_LIMITE_LITROS ,      // Passo SET_LIMITE_LITROS da máquina de estado
 };
 
 // ------------------------------------------------------------------------------------------
@@ -591,7 +593,7 @@ enum tiposFalhaAquecimento
 	AQUECIMENTO_OK = 0,
 	FALHA_SENSOR,		// Sensor solto, em curto ou fora da faixa
 	FALHA_SUBIDA,		// Aquecendo sem a temperatura subir
-	FALHA_NIVEL,		// Panela de cima sem líquido no nível mínimo
+	FALHA_NIVEL,		// Panela de baixo sem líquido no nível mínimo
 };
 uint8_t falhaAquecimento = AQUECIMENTO_OK;
 // Guarda se o tempo da etapa estava contando antes da falha
@@ -625,7 +627,7 @@ unsigned long lastDebounceTimePort_2;
 
 uint8_t debounceDelay = 100;
 
-// Leituras seguidas sem líquido no nível mínimo (sensor 1, panela de cima)
+// Leituras seguidas sem líquido no nível mínimo (sensor 1, panela de baixo)
 uint8_t contaNivelVazio = 0;
 unsigned long tempoLeituraNivel = 0;
 
@@ -745,7 +747,8 @@ struct ConfigGeral
   char senhaUser[5];
   char idModule[10];
 
-  uint8_t aqueceVazia = AQUECE_VAZIA_NAO; // Permite aquecer com a panela de cima vazia (ver "AQUECE_VAZIA_SIM")
+  uint8_t aqueceVazia = AQUECE_VAZIA_NAO; // Permite aquecer com a panela de baixo vazia (ver "AQUECE_VAZIA_SIM")
+  uint16_t limiteLitros = DEFAULT_LIMITE_LITROS; // Máximo que o enchimento aceita: o que cabe na panela de cima
 };
 
 // ------------------------------------------------------------------------------------------
@@ -826,11 +829,12 @@ const char stTempoEnvio[] PROGMEM = "Tempos de Envio";
 const char stCalibracao[] PROGMEM = "Calibrar Volume";
 const char stResetDefault[] PROGMEM = "Reset Default";
 const char stAqueceVazia[] PROGMEM = "Aquecer Vazia";
+const char stLimiteLitros[] PROGMEM = "Limite de Litros";
 const char stAjustarData[] PROGMEM = "Data e Hora";
 const char* const menuConfig[] PROGMEM = {stVoltar, stMaxPatamar, stGrauPorMinuto, 
 	                                      stPwmSetpoint, stConfigPID, stSetSampleTemp, 
 	                                      stTempoEnvio, stCalibracao, stResetDefault,
-	                                      stAqueceVazia};
+	                                      stAqueceVazia, stLimiteLitros};
 
 // Tamanho do menu em questão
 #define LENGTH_MENU_CONFIGURACAO	(sizeof(menuConfig)/sizeof(menuConfig[0]))
@@ -1256,6 +1260,12 @@ void stateMachine()
       	
       	break;
 
+    case mSET_LIMITE_LITROS:
+    	
+    	configLimiteLitros();
+      	
+      	break;
+
     default: break;
   }
 
@@ -1341,6 +1351,7 @@ void machineDisplay()
 	case mSET_SEND_TIME_TEMP:
 	case mMANUAL_CAL_FACTOR:
     case mSET_MAX_PATAMAR:
+    case mSET_LIMITE_LITROS:
 	case mSET_GRAU_MINUTO:
 	case mSET_PWM_SETPOINT:
 	case mSET_SAMPLE_TEMP:

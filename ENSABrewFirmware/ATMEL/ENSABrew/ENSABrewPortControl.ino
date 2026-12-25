@@ -27,7 +27,7 @@ void readPortTasks(void )
 }
 
 //WWWWWWWWWW*********************************************************************************
-// Função: contaPanelaVazia - Sensor 1, mínimo da panela de cima: HIGH = com líquido
+// Função: contaPanelaVazia - Sensor 1, mínimo da panela de baixo, a que é aquecida: HIGH = com líquido
 // Data  : 24/12/2026
 //WWWWWWWWWW*********************************************************************************
 

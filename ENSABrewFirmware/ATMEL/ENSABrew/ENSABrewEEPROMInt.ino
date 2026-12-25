@@ -102,6 +102,8 @@ void leConfigGeral(void )
   // Opção nunca gravada nesta placa
   if (configGeral.aqueceVazia != AQUECE_VAZIA_SIM)
     configGeral.aqueceVazia = AQUECE_VAZIA_NAO;
+  if (configGeral.limiteLitros == 0 || configGeral.limiteLitros > MAX_LITROS)
+    configGeral.limiteLitros = DEFAULT_LIMITE_LITROS;
   enableInterrupts(); // Enable interrupts
 }
 

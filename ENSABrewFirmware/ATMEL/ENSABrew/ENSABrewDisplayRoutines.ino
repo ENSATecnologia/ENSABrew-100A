@@ -1114,7 +1114,24 @@ void printEntradaValorGeral(void )
 		if(_auxAdjustCalFactor)
 			stValorMax = "10";
 		else 
-			stValorMax = String(MAX_LITROS);
+			stValorMax = String(configGeral.limiteLitros);
+	}
+
+	else if(passoMaquina == mSET_LIMITE_LITROS) 
+	{
+		#if(DISPLAY_TYPE == DISPLAY_LCD_PRL || DISPLAY_TYPE == DISPLAY_LCD_I2C)
+		
+			auxStringDisplay = F("Limite de Litros");
+
+		#elif(DISPLAY_TYPE == DISPLAY_OLED)
+
+			auxStringDisplay = String(F("Limite de Litros\n")) +
+							   String(F(" do enchimento  "));
+
+		#endif
+
+		stValorMin = "1"; 
+		stValorMax = String(MAX_LITROS);
 	}
 
 	else if(passoMaquina == mSET_MAX_PATAMAR) 
@@ -1441,12 +1458,12 @@ void printSimNao(void )
 		    if (_changeMsg) 
 		    	auxStringDisplay = F("Aquecer c/panela");
 		    else
-		    	auxStringDisplay = F("de cima VAZIA?  ");
+		    	auxStringDisplay = F("de baixo VAZIA? ");
 
 		#elif(DISPLAY_TYPE == DISPLAY_OLED)
 
 			auxStringDisplay = String(F("Aquecer c/panela\n")) +
-							   String(F("de cima VAZIA?  "));
+							   String(F("de baixo VAZIA? "));
 
 		#endif
 	}
