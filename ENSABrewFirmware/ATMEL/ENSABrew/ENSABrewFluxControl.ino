@@ -96,7 +96,11 @@ void iniciaVerificaFluxo(void )
 
 boolean verificaFalhaFluxo(void ) 
 {
-  if (leTempo(Npulse) != 0)
+  uint8_t auxSREG = SREG; cli();
+  uint16_t auxPulsos = Npulse;
+  SREG = auxSREG;
+
+  if (auxPulsos != 0)
     tempoUltimoPulso = millis();
 
   // Só verifica com a água aberta
