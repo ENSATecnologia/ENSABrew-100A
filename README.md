@@ -13,7 +13,6 @@ O repositorio reune firmware, bibliotecas, protocolo, projeto mecanico, PCB e lo
 | Caminho | Descricao |
 | --- | --- |
 | `ENSABrewFirmware/` | Firmware principal e variantes historicas |
-| `ENSABrewLibraries/` | Bibliotecas compartilhadas |
 | `LoggerBuffaloBrew/` | Logger operacional Node.js |
 | `ENSABrewPCB/` | Arquivos de PCB |
 | `ENSABrewMechanicalProject/` | Projeto mecanico |
@@ -101,7 +100,6 @@ This repository gathers firmware, libraries, protocol, mechanical project, PCB a
 | Path | Description |
 | --- | --- |
 | `ENSABrewFirmware/` | Main firmware and historical variants |
-| `ENSABrewLibraries/` | Shared libraries |
 | `LoggerBuffaloBrew/` | Node.js operational logger |
 | `ENSABrewPCB/` | PCB files |
 | `ENSABrewMechanicalProject/` | Mechanical project |

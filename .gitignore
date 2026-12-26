@@ -34,3 +34,6 @@
 # Compiled example of the DS1307 library
 *.elf
 ds1307_rtc.hex
+
+# Third copy of the libraries: each firmware uses its own
+/ENSABrewLibraries/
