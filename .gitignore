@@ -30,3 +30,7 @@
 *.exe
 *.out
 *.app
+
+# Compiled example of the DS1307 library
+*.elf
+ds1307_rtc.hex
