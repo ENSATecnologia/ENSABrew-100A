@@ -62,7 +62,7 @@ O repositorio reune firmware, bibliotecas, protocolo, projeto mecanico, PCB e lo
 - Cada enchimento conta os litros a partir do zero. A calibracao automatica usava a razao invertida: **quem calibrou pelo `Auto Ajuste` precisa calibrar de novo**. Fator fora de 1 a 10 e recusado e o atual e mantido.
 - Durante a espera da adicao de lupulo o tempo da fervura conta uma vez por segundo (antes contava em dobro), e uma adicao que vence durante a espera e pedida em seguida.
 - Na retomada com todos os patamares concluidos, o equipamento vai para a pergunta da fervura. Voltar da fervura com ESQUERDA usa os alvos da propria receita, tambem quando ela foi iniciada pelo APP.
-- Receitas pelo APP: criar, editar e apagar atuam na receita pedida, e a parte 1 (`tempPatamar`) sempre inicia uma nova recepcao. Partes fora de ordem ou valores fora dos limites do menu respondem `E2`; indice inexistente responde `E12`.
+- Receitas pelo APP: criar, editar, apagar e brassar atuam na receita pedida, e a parte 1 (`tempPatamar`) sempre inicia uma nova recepcao. Partes fora de ordem ou valores fora dos limites do menu respondem `E2`; indice inexistente, zero ou ausente responde `E12`.
 - `maxPatamar`, `setPWM` e fator de calibracao fora da faixa respondem `E2` e mantem o valor atual.
 - Pacotes de 256 a 511 bytes agora sao recebidos inteiros. A parte 1 com ate 10 patamares, o maximo do protocolo, cabe na memoria reservada para o JSON.
 - Pacote JSON ilegivel responde o codigo de erro previsto no protocolo (`E1` a `E6`); antes era descartado sem resposta.
@@ -149,7 +149,7 @@ This repository gathers firmware, libraries, protocol, mechanical project, PCB a
 - Each filling counts liters from zero. Automatic calibration used the inverted ratio: **units calibrated with `Auto Ajuste` must be calibrated again**. A factor outside 1 to 10 is refused and the current one is kept.
 - While waiting for a hop addition the boil timer counts once per second (it used to count twice), and an addition that falls due during the wait is requested right after.
 - When resuming with every mash step already done, the controller goes to the boil prompt. Going back from the boil with LEFT uses the targets of the recipe itself, also when it was started from the APP.
-- APP recipes: create, edit and delete act on the requested recipe, and part 1 (`tempPatamar`) always starts a new transfer. Parts out of order or values outside the menu limits answer `E2`; an unknown index answers `E12`.
+- APP recipes: create, edit, delete and brew act on the requested recipe, and part 1 (`tempPatamar`) always starts a new transfer. Parts out of order or values outside the menu limits answer `E2`; an unknown, zero or missing index answers `E12`.
 - `maxPatamar`, `setPWM` and calibration factor out of range answer `E2` and keep the current value.
 - Packets from 256 to 511 bytes are now received whole. Part 1 with up to 10 mash steps, the protocol maximum, fits the memory reserved for the JSON.
 - An unreadable JSON packet answers the error code defined in the protocol (`E1` to `E6`); it used to be dropped without a reply.

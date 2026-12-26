@@ -1145,7 +1145,7 @@ void executaBrassagemRemota(int type, byte cmd, JsonObject dataObject)
     code = F("E11"); // Empty Memory
     bipAtencao();
   }
-  else if(idxReceita > qtdeReceita) 
+  else if(idxReceita < 1 || idxReceita > qtdeReceita) // Sem número, vem zero
   {
     passoMaquina = mSTANDBY;
     code = F("E12");
@@ -1153,8 +1153,6 @@ void executaBrassagemRemota(int type, byte cmd, JsonObject dataObject)
   }
   else 
   {
-    if (idxReceita <= 1)
-      idxReceita = 1;
     idReceitaSel = idxReceita - 1;
     receitaSel = regReceita[idReceitaSel];
     receitaSel.statusBrassagem = _STOP;
