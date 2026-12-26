@@ -1902,6 +1902,13 @@ void respondeReceitaRemota(int type, byte cmd, JsonObject dataObject)
   {
     JsonArray idxReceitaArray = dataObject[F("receita")];
     int idxReceita = idxReceitaArray[RESET].as<int>();
+
+    if (idxReceita < 1 || idxReceita > qtdeReceita) 
+    {
+      recusaReceitaRemota(type, cmd, F("E12")); // Receita inexistente
+      return;
+    }
+
     // Usa a mesma "prReceita" da recepção remota: descarta a que estiver pela metade
     contadorPartesReceita = 0;
     prReceita = regReceita[idxReceita - 1];
