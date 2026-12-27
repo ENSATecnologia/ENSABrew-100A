@@ -138,6 +138,7 @@ void requestCommand(int type, byte cmd, JsonObject dataObject)
       default:
         passoMaquina = mSTANDBY;
         code = F("E8"); // requestCommand: Unknown
+        setJsonData(type, cmd);
         break;
     }
   }

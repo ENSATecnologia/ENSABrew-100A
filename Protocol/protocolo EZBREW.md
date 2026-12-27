@@ -825,7 +825,7 @@
 | E14      | Código de brassagem: aguardar o fim para comandos  |
 | E15      | Código de número de série inválido					|
 
-	*Obs: hoje o equipamento não responde a tipo, comando ou solicitação desconhecidos: E7, E8 e E9 ficam só no controle interno. A resposta "E15" não traz "id", "typeCmd" nem "cmd".
+	*Obs: tipo, comando ou solicitação desconhecidos são respondidos com E7, E8 ou E9, e "typeCmd" e "cmd" repetem o que foi recebido. A resposta "E15" não traz "id", "typeCmd" nem "cmd".
 
 #### Dados enviados por serial durante brassagem
 

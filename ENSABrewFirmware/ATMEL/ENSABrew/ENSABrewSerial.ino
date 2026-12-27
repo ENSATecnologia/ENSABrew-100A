@@ -156,6 +156,7 @@ void analyzesDataSerial(void )
             if(!processoEmAndamento())
               passoMaquina = mSTANDBY;
             code = F("E7"); // typeCommand: Unknown
+            setJsonData(typeCommand, command);
             
             break;
         }

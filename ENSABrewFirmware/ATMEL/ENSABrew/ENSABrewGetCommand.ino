@@ -65,6 +65,7 @@ void replyCommand(int type, byte cmd, JsonObject dataObject)
         if(!processoEmAndamento())
           passoMaquina = mSTANDBY;
         code = F("E9"); // replyCommand: Unknown
+        setJsonData(type, cmd);
         break;
     }
   }
