@@ -1,0 +1,7 @@
+{
+  "appId": "br.com.ensa.brew",
+  "appName": "ENSABrew",
+  "webDir": "dist",
+  "loggingBehavior": "debug",
+  "android": { "backgroundColor": "#12211f" }
+}
