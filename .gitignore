@@ -37,3 +37,18 @@ ds1307_rtc.hex
 
 # Third copy of the libraries: each firmware uses its own
 /ENSABrewLibraries/
+
+# Android app (ENSABrewApp): packages, build output and the signing key
+/ENSABrewApp/node_modules/
+/ENSABrewApp/dist/
+/ENSABrewApp/release/
+/ENSABrewApp/android/.gradle/
+/ENSABrewApp/android/build/
+/ENSABrewApp/android/app/build/
+/ENSABrewApp/android/capacitor-cordova-android-plugins/
+/ENSABrewApp/android/app/src/main/assets/
+/ENSABrewApp/android/app/src/main/res/xml/config.xml
+/ENSABrewApp/android/local.properties
+*.jks
+*.keystore
+keystore.properties

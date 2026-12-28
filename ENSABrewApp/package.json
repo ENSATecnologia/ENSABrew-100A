@@ -1,0 +1,28 @@
+{
+  "name": "ensabrew-app",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ENSABrew: Android app for the ENSABrew-100A brewing controller",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test test/*.test.js",
+    "screens": "vite build && node test/screens.js",
+    "sync": "vite build && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/core": "^6.2.4",
+    "@quasar/extras": "^2.1.0",
+    "quasar": "^2.37.0",
+    "vue": "^3.5.48"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.4",
+    "@quasar/vite-plugin": "^2.0.2",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "playwright-core": "^1.66.1",
+    "vite": "^8.4.6"
+  }
+}
