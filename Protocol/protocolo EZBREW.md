@@ -327,7 +327,7 @@
 
 --------------------------------------------------------------------------
 
-	07 - Subcabeçalho para configurar os graus por minuto:
+	07 - Subcabeçalho para configurar os graus por minuto (sem efeito desde 28/12/2026: responde "A1" e ignora o valor):
      
     	- Necessário apenas o grau por minuto desejado:
      

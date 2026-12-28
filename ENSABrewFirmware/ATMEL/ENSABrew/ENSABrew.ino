@@ -306,7 +306,6 @@ enum passosMaquina
 	mMENU_USER_CONFIG  ,      // Passo MENU USER CONFIG da máquina de estado
 
 	mSET_MAX_PATAMAR   ,      // Passo SET MAX PATAMAR da máquina de estado
-	mSET_GRAU_MINUTO   ,      // Passo SET GRAU POR MINUTO da máquina de estado
 	mSET_PWM_SETPOINT  ,      // Passo SET PWM SETPOINT da máquina de estado
 	mSET_DATA_HORA     ,      // Passo SET DATA HORA da máquina de estado
 	mSET_SAMPLE_TEMP   ,      // Passo mSET_SAMPLE_TEMP da máquina de estado
@@ -734,7 +733,7 @@ struct ConfigGeral
   uint8_t sampleTemperature = MAX_SAMPLE_TEMPERATURE;
   uint8_t timeSendReadAC = 0; // Desabilitado por padrão
   uint8_t timeSendTemp = TIME_SEND_TEMPERATURE;
-  float grauPorMinuto = DEFAULT_GRAU_MINUTO;
+  float grauPorMinuto = DEFAULT_GRAU_MINUTO; // Sem uso: fica só para guardar a posição na EEPROM e responder ao APP
   float calFactor = 4.5;
 
   boolean statusPID = _DISABLE;
@@ -821,7 +820,6 @@ const char* const menuReceitaSel[] PROGMEM = {stVoltar, stVisualizar, stBrassage
 #define LENGTH_MENU_RECEITA_SEL		(sizeof(menuReceitaSel)/sizeof(menuReceitaSel[0]))
 
 const char stMaxPatamar[] PROGMEM = "Total Patamares";
-const char stGrauPorMinuto[] PROGMEM = "Grau por Minuto";
 const char stPwmSetpoint[] PROGMEM = "PWM do Setpoint";
 const char stConfigPID[] PROGMEM = "Ajuste PID";
 const char stSetSampleTemp[] PROGMEM = "Media do Sensor";
@@ -831,7 +829,7 @@ const char stResetDefault[] PROGMEM = "Reset Default";
 const char stAqueceVazia[] PROGMEM = "Aquecer Vazia";
 const char stLimiteLitros[] PROGMEM = "Limite de Litros";
 const char stAjustarData[] PROGMEM = "Data e Hora";
-const char* const menuConfig[] PROGMEM = {stVoltar, stMaxPatamar, stGrauPorMinuto, 
+const char* const menuConfig[] PROGMEM = {stVoltar, stMaxPatamar, 
 	                                      stPwmSetpoint, stConfigPID, stSetSampleTemp, 
 	                                      stTempoEnvio, stCalibracao, stResetDefault,
 	                                      stAqueceVazia, stLimiteLitros};
@@ -839,7 +837,7 @@ const char* const menuConfig[] PROGMEM = {stVoltar, stMaxPatamar, stGrauPorMinut
 // Tamanho do menu em questão
 #define LENGTH_MENU_CONFIGURACAO	(sizeof(menuConfig)/sizeof(menuConfig[0]))
 
-const char* const userConfigMenu[] PROGMEM = {stVoltar, stMaxPatamar, stGrauPorMinuto, stPwmSetpoint};
+const char* const userConfigMenu[] PROGMEM = {stVoltar, stMaxPatamar, stPwmSetpoint};
 
 // Tamanho do menu em questão
 #define LENGTH_MENU_USER_CONFIG		(sizeof(userConfigMenu)/sizeof(userConfigMenu[0]))
@@ -1197,12 +1195,6 @@ void stateMachine()
 
     	break;
 
-    case mSET_GRAU_MINUTO: 
-    	
-    	configGrauPorMinuto();
-
-    	break;
-
     case mSET_PWM_SETPOINT: 
     	
     	configPWMSetPoint();
@@ -1352,7 +1344,6 @@ void machineDisplay()
 	case mMANUAL_CAL_FACTOR:
     case mSET_MAX_PATAMAR:
     case mSET_LIMITE_LITROS:
-	case mSET_GRAU_MINUTO:
 	case mSET_PWM_SETPOINT:
 	case mSET_SAMPLE_TEMP:
     case mCONFIG_KP_PID:

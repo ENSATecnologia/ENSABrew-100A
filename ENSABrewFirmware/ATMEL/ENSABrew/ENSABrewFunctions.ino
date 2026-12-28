@@ -546,11 +546,6 @@ String enviaTela(boolean auxSendData)
       opcaoAtual = F("Void");
       break;
 
-    case mSET_GRAU_MINUTO:
-      telaAtual = F("Grau por Minuto");
-      opcaoAtual = F("Void");
-      break;
-
     case mSET_PWM_SETPOINT:
       telaAtual = F("PWM p/ Setpoint");
       opcaoAtual = F("Void");

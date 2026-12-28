@@ -199,14 +199,13 @@ void menuGeneralConfig(void )
     // Verifica e seleciona a opção escolhida
          if (opcMenu == 0) passoMaquina = mMENU;
     else if (opcMenu == 1) passoMaquina = mSET_MAX_PATAMAR;
-    else if (opcMenu == 2) passoMaquina = mSET_GRAU_MINUTO;
-    else if (opcMenu == 3) passoMaquina = mSET_PWM_SETPOINT;
-    else if (opcMenu == 4) passoMaquina = mMENU_CONFIG_PID;
-    else if (opcMenu == 5) passoMaquina = mSET_SAMPLE_TEMP;
-    else if (opcMenu == 6) passoMaquina = mMENU_TEMPO_ENVIO;
-    else if (opcMenu == 7) passoMaquina = mMENU_CAL_FACTOR;
-    else if (opcMenu == 8) passoMaquina = mLIMPA_EEPROM;
-    else if (opcMenu == 9) 
+    else if (opcMenu == 2) passoMaquina = mSET_PWM_SETPOINT;
+    else if (opcMenu == 3) passoMaquina = mMENU_CONFIG_PID;
+    else if (opcMenu == 4) passoMaquina = mSET_SAMPLE_TEMP;
+    else if (opcMenu == 5) passoMaquina = mMENU_TEMPO_ENVIO;
+    else if (opcMenu == 6) passoMaquina = mMENU_CAL_FACTOR;
+    else if (opcMenu == 7) passoMaquina = mLIMPA_EEPROM;
+    else if (opcMenu == 8) 
     {
       // Começa mostrando a opção atual
       if (configGeral.aqueceVazia == AQUECE_VAZIA_SIM)
@@ -215,7 +214,7 @@ void menuGeneralConfig(void )
         stResp = ST_RESP_NAO;
       passoMaquina = mSET_AQUECE_VAZIA;
     }
-    else if (opcMenu == 10) passoMaquina = mSET_LIMITE_LITROS;
+    else if (opcMenu == 9) passoMaquina = mSET_LIMITE_LITROS;
   }
 }
 
@@ -240,8 +239,7 @@ void menuUserConfig(void )
     // Verifica e seleciona a opção escolhida
          if (opcMenu == 0) passoMaquina = mMENU;
     else if (opcMenu == 1) passoMaquina = mSET_MAX_PATAMAR;
-    else if (opcMenu == 2) passoMaquina = mSET_GRAU_MINUTO;
-    else if (opcMenu == 3) passoMaquina = mSET_PWM_SETPOINT;
+    else if (opcMenu == 2) passoMaquina = mSET_PWM_SETPOINT;
   }
 }
 

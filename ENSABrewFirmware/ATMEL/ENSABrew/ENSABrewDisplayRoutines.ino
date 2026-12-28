@@ -1154,25 +1154,6 @@ void printEntradaValorGeral(void )
 		stValorMax = String(MAX_PATAMAR);
 	}
 
-	else if(passoMaquina == mSET_GRAU_MINUTO) 
-	{
-		#if(DISPLAY_TYPE == DISPLAY_LCD_PRL || DISPLAY_TYPE == DISPLAY_LCD_I2C)
-
-			// Carrega a mensagem
-			auxStringDisplay = F("Graus por Minuto");
-
-		#elif(DISPLAY_TYPE == DISPLAY_OLED)
-
-			auxStringDisplay = String(F("   Valor dos    \n")) +
-							   String(F("Graus por Minuto"));
-
-		#endif
-
-		// Carrega os valores máximos e mínimos
-		stValorMin = "1";
-		stValorMax = String(F("2"));
-	}
-
 	else if(passoMaquina == mSET_PWM_SETPOINT) 
 	{
 		#if(DISPLAY_TYPE == DISPLAY_LCD_PRL || DISPLAY_TYPE == DISPLAY_LCD_I2C)

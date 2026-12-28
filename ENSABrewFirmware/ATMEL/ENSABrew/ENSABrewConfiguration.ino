@@ -149,42 +149,6 @@ void configLimiteLitros(void )
 }
 
 //WWWWWWWWWW*********************************************************************************
-// Função: configGrauPorMinuto
-// Data  : 13/12/2019 13:50
-//WWWWWWWWWW*********************************************************************************
-
-void configGrauPorMinuto(void )
-{
-	if (_keyPress && (_KEY_LEFT || _KEY_ESC))  
-    {
-    	// Reseta a entrada de dados
-		resetDataInput(false);
-		// Altera o passo da máquina
-		passoMaquina = actualMenu;
-		// Retorna
-		return;
-    }
-
-    // Digita o valor à ser configurado
-    entradaValorGeral(configGeral.grauPorMinuto, 1, 2, true);
-
-    // Se finalizou a configuração
-    if (_endValue) 
-    {
-    	// Reseta a entrada de dados
-		resetDataInput(false);
-		// Configura o valor em questão
-		configGeral.grauPorMinuto = valorDigitado;
-		// Salva a configuração
-		salvaConfigGeral(_CONFIG_MENU);
-		// Altera o passo da máquina
-		passoMaquina = actualMenu;
-		// Retorna
-		return;
-    }
-}
-
-//WWWWWWWWWW*********************************************************************************
 // Função: configPWMSetPoint
 // Data  : 13/12/2019 13:50
 //WWWWWWWWWW*********************************************************************************

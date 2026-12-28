@@ -83,7 +83,7 @@ void requestCommand(int type, byte cmd, JsonObject dataObject)
         break;
 
       case 0x07:
-        remoteGrauPorMinuto(dataObject);
+        // Graus por minuto: nenhum controle usa. Aceita do APP antigo, sem gravar nem mudar de tela
         responseRemoteControl(cmd);
         break;
 
@@ -175,19 +175,6 @@ boolean remoteMaxPatamar(JsonObject dataObject)
   salvaConfigGeral(_CONFIG_SOCKET);
   passoMaquina = mMENU;
   return(true);
-}
-
-//WWWWWWWWWW*********************************************************************************
-// Função: remoteGrauPorMinuto
-// Data  : 03/01/2019 10:30
-//WWWWWWWWWW*********************************************************************************
-
-void remoteGrauPorMinuto(JsonObject dataObject) 
-{
-  configGeral.grauPorMinuto = dataObject[F("grauPorMinuto")].as<float>();
-  // Armazena a configuração
-  salvaConfigGeral(_CONFIG_SOCKET);
-  passoMaquina = mMENU;
 }
 
 //WWWWWWWWWW*********************************************************************************
