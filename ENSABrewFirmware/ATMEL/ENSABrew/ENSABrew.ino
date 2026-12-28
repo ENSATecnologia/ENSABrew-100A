@@ -95,7 +95,7 @@
 #define F_TONE                   3500     // Frequencia do BUZZER
 #define TEMPO_ALARME             2000     // Tempo (ms) de impressão das mensagens de alarme - LCD
 #define TEMPO_CONF               1000     // Tempo (ms) de impressão das mensagens de configuração - LCD
-#define TEMPO_PWM                180      // Tempo (ms) para aguardar o PWM atingir o PATAMAR
+#define TEMPO_PWM                180      // Tempo (s, até 255) com a potência reduzida perto do alvo, antes de voltar ao máximo
 
 #define RAMPA                    1        // RAMPA "statusFase" - pré-fervura
 #define PATAMAR                  2        // PATAMAR "statusFase" - pré-fervura
@@ -439,7 +439,7 @@ String stResp = "_";
 boolean _derrubaMalte = false;
 // Última adição que já teve o aviso de "+1 Minuto"
 uint8_t avisoAdicao = SEM_AVISO_ADICAO;
-boolean _loadTimerPwm = false;
+volatile boolean _loadTimerPwm = false;
 
 int tempoInicialVelocidade = 0;
 float grauPorMinuto = 0;
@@ -463,7 +463,7 @@ uint8_t wdtTimesTemperatura = TIME_READ_TEMPERATURE;
 
 volatile int wdtTimesDisplay;
 int wdtTimesBlink;
-long wdtPwmFull;
+volatile uint8_t wdtPwmFull; // Segundos já passados com a potência reduzida no patamar atual
 
 uint8_t wdtSendTemp;
 

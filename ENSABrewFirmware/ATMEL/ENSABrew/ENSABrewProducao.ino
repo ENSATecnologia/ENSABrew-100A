@@ -94,8 +94,7 @@ void loopProducao(void )
           bipOK();
           printDisplay(F(" Inicio de Novo "), " PATAMAR N: " + String(numPatamar + 1), TEMPO_ALARME);
           valorTempoManual = 0;
-          _loadTimerPwm = false;
-          _pwmFull = false;
+          reiniciaTempoPwm();
         }
         desligaLeds();
         valorTempoManual = 0;
@@ -362,8 +361,7 @@ void loopBrassagem(void )
       numPatamar++;
       _contaTempo = false;
       valorTempoManual = 0; // O ajuste manual vale só para o patamar em que foi feito
-      _pwmFull = false;
-      _loadTimerPwm = false;
+      reiniciaTempoPwm();
       zeraTempos();
 
       if(_connectedAPP)
@@ -381,8 +379,7 @@ void loopBrassagem(void )
       numPatamar--;
       _contaTempo = false;
       valorTempoManual = 0; // O ajuste manual vale só para o patamar em que foi feito
-      _pwmFull = false;
-      _loadTimerPwm = false;
+      reiniciaTempoPwm();
       zeraTempos();
       
       if(_connectedAPP)
@@ -491,6 +488,7 @@ void executaProducao(void )
   _temperaturaMaxEntrou = false;
   numPatamar = 0;
   zeraTempos();
+  reiniciaTempoPwm();
   _contaTempo = false;
   qtdePatamar = receitaSel.qtdePatamar;
   bipAcerto();
@@ -1312,7 +1310,10 @@ boolean aquecimentoSemSubida(void )
   // Só avalia quando a temperatura deveria subir: potência máxima ou brassagem longe do alvo.
   // A partir de "DEFAULT_FERVURA" a temperatura para de subir mesmo com tudo funcionando
   float difTemp = patamar[numPatamar].temperaturaMax - mediaTemperature;
-  boolean _deveSubir = (valorPwm >= MAX_PWM || fervuraEsperaAlvo() || 
+  // Subida com a potência reduzida perto do alvo (ver "setStatusFase"); com o PID, quem reduz é ele
+  boolean _reduzida = (_loadTimerPwm && statusFase == RAMPA && passoMaquina == mLOOP_BRASSAGEM && 
+                       valorPwm != RESET && configGeral.statusPID != _ENABLE);
+  boolean _deveSubir = (valorPwm >= MAX_PWM || fervuraEsperaAlvo() || _reduzida || 
                        (passoMaquina == mLOOP_BRASSAGEM && valorPwm != RESET && difTemp > BANDA_SETPOINT));
 
   if (!_deveSubir || (mediaTemperature >= DEFAULT_FERVURA && !fervuraEsperaAlvo()) || 
@@ -1326,7 +1327,13 @@ boolean aquecimentoSemSubida(void )
   if (mediaTemperature < tempReferencia)
     tempReferencia = mediaTemperature;
 
-  return (millis() - tempoReferencia >= TEMPO_SEM_SUBIDA);
+  // Cada segundo com a potência reduzida vale só a parte dela: a 10%, 180 s contam como 18 s. 
+  // Assim a panela lenta não dá alarme falso, e o prazo cresce no máximo "TEMPO_PWM"
+  unsigned long auxLimite = TEMPO_SEM_SUBIDA;
+  if (_reduzida)
+    auxLimite += (unsigned long)wdtPwmFull * (1000 / MAX_PWM) * (MAX_PWM - configGeral.pwmSetpoint);
+
+  return (millis() - tempoReferencia >= auxLimite);
 }
 
 //WWWWWWWWWW*********************************************************************************
@@ -1340,6 +1347,8 @@ void bloqueiaAquecimento(uint8_t auxFalha)
   desligaLeds();
   valorPwm = RESET;
   falhaAquecimento = auxFalha;
+  // O tempo parado não vale como potência reduzida: depois do ENTER conta de novo
+  reiniciaTempoPwm();
 
   // Paralisa o tempo da etapa enquanto durar a falha
   _contaTempoFalha = _contaTempo;
@@ -1386,6 +1395,21 @@ boolean trataFalhaAquecimento(void )
 }
 
 //WWWWWWWWWW*********************************************************************************
+// Função: reiniciaTempoPwm - Zera a contagem da potência reduzida sem ser cortada pela interrupção
+// Data  : 28/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+void reiniciaTempoPwm(void ) 
+{
+  uint8_t auxSREG = SREG;
+  cli();
+  _loadTimerPwm = false;
+  _pwmFull = false;
+  wdtPwmFull = 0;
+  SREG = auxSREG;
+}
+
+//WWWWWWWWWW*********************************************************************************
 // Função: setStatusFase
 // Data  : 04/04/2017 13:45
 //WWWWWWWWWW*********************************************************************************
@@ -1402,8 +1426,10 @@ void setStatusFase(float prTemperatura)
       valorPwm = MAX_PWM;
     else 
     {
-      if (difTemp >= 0.0 && difTemp <= 3.0) 
+      if (difTemp >= 0.0 && difTemp <= BANDA_SETPOINT) 
       {
+        // Conta desde a primeira entrada na faixa, também se a temperatura sair dela: assim a potência 
+        // máxima sempre volta
         _loadTimerPwm = true;
         if (_pwmFull && (prTemperatura < tempMax))
           valorPwm = MAX_PWM;
@@ -1424,8 +1450,7 @@ void setStatusFase(float prTemperatura)
       wdtDadosBrassagem = configGeral.tempoEnvioBrassagem;//0;      
     }
     _contaTempo = true;
-    _loadTimerPwm = false;
-    _pwmFull = false;
+    reiniciaTempoPwm();
     valorPwm = RESET;
     statusFase = PATAMAR;
     desligaAquecimento();

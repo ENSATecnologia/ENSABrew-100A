@@ -483,10 +483,10 @@ export class Simulator {
     let status = 7
     if (this.temperature < target && this.elapsed === 0) {
       status = 1
-      // Close to the target the setting is used for only 180 ms (TEMPO_PWM), and then the full power comes back.
+      // Close to the target the setting is used for 180 s of each step (TEMPO_PWM), and then the full power comes back.
       const close = this.step > 0 && lack <= 3
-      if (close) this.closeTime += STEP
-      this.pwm = close && this.closeTime <= 180 ? settings.power : 100
+      if (close || this.closeTime) this.closeTime += STEP
+      this.pwm = close && this.closeTime <= 180000 ? settings.power : 100
     } else if (this.temperature >= target) {
       status = 2
       this.#count()
@@ -581,6 +581,7 @@ export class Simulator {
       this.element = this.pwm = 0
       this.countingBefore = this.counting
       this.counting = false
+      this.closeTime = 0
       this.fault = true
     }
   }

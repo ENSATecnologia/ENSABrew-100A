@@ -275,14 +275,12 @@ void globalInterruption(void )
   if (wdtTimesDisplay <= 0)
     wdtTimesDisplay = 0;
 
-  if (_loadTimerPwm) 
+  // Potência reduzida perto do alvo: conta uma vez por segundo, até "TEMPO_PWM"
+  if (_auxFlag1000ms && _loadTimerPwm && !_pwmFull) 
   {
     wdtPwmFull++;
     if (wdtPwmFull >= TEMPO_PWM) 
-    {
-      wdtPwmFull = 0;
       _pwmFull = true;
-    }
   }
 
   //--------------------------------------------
