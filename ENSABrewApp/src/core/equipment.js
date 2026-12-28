@@ -131,7 +131,8 @@ export class Equipment {
     const screen = await this.#request('FF', '03', {}, { accept: ['E14'] })
     state.lastNews = this.#link.now()
     if (codeOf(screen) === 'E14' || screen.tela === 'Void') {
-      // Brewing, or filling the kettle: the data that comes next tells which one.
+      // Brewing, or filling the kettle: the data that comes next tells which one. E14 is the firmware from before
+      // 28/12/2026, which after the malt does not tell the screen, not even if it is waiting for a confirmation.
       if (!state.water) state.brew.active = true
     } else {
       state.screen = screen.tela

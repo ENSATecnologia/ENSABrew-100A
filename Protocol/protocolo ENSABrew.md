@@ -56,6 +56,18 @@ Para consultar o `id` atual:
 - `typeCmd = "FF"`
 - `cmd = "FF"`
 
+### Consulta da tela atual
+
+- `typeCmd = "FF"`
+- `cmd = "03"`
+
+Somente leitura. E a unica consulta respondida depois da queda do malte; as demais respondem `E14` ate o fim da brassagem.
+
+- `tela`: a pergunta que espera confirmacao (`Derrubar Malte?`, `Iniciar Fervura?`, `Colocar Adicao?`, `Iniciar Whirpool?`) ou `Void`, etapa em andamento sem pergunta
+- `opcao`: na adicao, a quantidade e o nome (`15.00g - Lupulo`)
+
+O firmware anterior a 28/12/2026 responde `E14` tambem a esta consulta depois da queda do malte. O APP deve aceitar os dois.
+
 ### Erros esperados
 
 O firmware deve rejeitar:
@@ -125,6 +137,18 @@ To query the current `id`:
 
 - `typeCmd = "FF"`
 - `cmd = "FF"`
+
+### Current screen query
+
+- `typeCmd = "FF"`
+- `cmd = "03"`
+
+Read only. It is the only query answered after the malt drop; the others answer `E14` until the brew ends.
+
+- `tela`: the question waiting for a confirmation (`Derrubar Malte?` malt, `Iniciar Fervura?` boil, `Colocar Adicao?` addition, `Iniciar Whirpool?` whirlpool) or `Void`, a step in progress with no question
+- `opcao`: at an addition, its amount and name (`15.00g - Lupulo`)
+
+Firmware from before 28/12/2026 answers `E14` to this query too after the malt drop. The APP must accept both.
 
 ### Expected errors
 

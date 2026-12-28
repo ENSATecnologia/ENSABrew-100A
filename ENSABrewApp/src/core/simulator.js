@@ -124,9 +124,7 @@ export class Simulator {
   }
   #answer(typeCmd, cmd, fields = {}) { this.#write({ id: this.id, typeCmd, cmd, ...fields }) }
   #code(type, cmd, code) { this.#answer(hex(type), hex(cmd), { code: [code] }) }
-  #screen(status) {
-    const tela = status?.screen ?? SCREENS[this.state]
-    if (!tela) return
+  #setOption() {
     if (this.state === 'STANDBY' || this.state === 'MALT' || this.state === 'ASK_BOIL' || this.state === 'ASK_WHIRLPOOL') this.option = null
     if (this.state === 'MENU') this.option = 'Escolhe Receita'
     if (this.state === 'RECIPES') this.option = 'Voltar'
@@ -134,6 +132,11 @@ export class Simulator {
       const { name, grams } = this.recipe.additions[this.addition]
       this.option = `${grams.toFixed(2)}g - ${name}`
     }
+  }
+  #screen(status) {
+    const tela = status?.screen ?? SCREENS[this.state]
+    if (!tela) return
+    this.#setOption()
     this.#write({ id: this.id, tela, ...(this.option !== null ? { opcao: this.option } : {}), ...(status ? { status: status.text } : {}) })
   }
   #display() {
@@ -295,7 +298,7 @@ export class Simulator {
   }
 
   #query(cmd, message) {
-    if (this.maltIn || (cmd === 0x01 && this.#busy())) return this.#code(0xff, cmd, 'E14')
+    if ((this.maltIn && cmd !== 0x03) || (cmd === 0x01 && this.#busy())) return this.#code(0xff, cmd, 'E14')
     const { settings } = this
     const reply = (fields) => this.#answer('FF', hex(cmd), { ...fields, code: ['A2'] })
     switch (cmd) {
@@ -325,7 +328,9 @@ export class Simulator {
       case 0x02: return reply({
         qtdeMaxPatamar: String(settings.maxSteps), pwmSetpoint: String(settings.power), tempoEnvioBrassagem: String(settings.brewInterval), grauPorMinuto: '1.00',
       })
-      case 0x03: return reply({ tela: SCREENS[this.state] ?? 'Void', opcao: this.option ?? 'Void' })
+      case 0x03:
+        this.#setOption()
+        return reply({ tela: SCREENS[this.state] ?? 'Void', opcao: this.option ?? 'Void' })
       case 0x0d: return reply({ calFactor: settings.meterFactor.toFixed(2) })
       case 0x0e: return reply({ time: String(settings.powerFailure) })
       case 0x0f: return reply({ time: String(settings.temperatureInterval) })

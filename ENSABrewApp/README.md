@@ -26,8 +26,8 @@ O celular guarda só as receitas que o usuário pedir, o último equipamento e a
 ### Limites conhecidos
 
 - Só Bluetooth clássico (HC-05/HC-06), que o iPhone não aceita. Um módulo BLE pede apenas outra classe em `src/link/`.
-- Depois da entrada do malte o firmware responde `E14` a toda consulta. Quem conecta nesse momento vê a temperatura ou a etapa
-  assim que o equipamento enviar; se ele estiver esperando uma confirmação, o aplicativo pede para olhar o visor.
+- Quem conecta no meio da brassagem vê na hora a confirmação pendente, e a temperatura ou a etapa assim que o equipamento enviar.
+  Com firmware anterior a 28/12/2026, que depois do malte responde `E14` a toda consulta, o aplicativo pede para olhar o visor.
 - O equipamento não avisa a tela "Iniciar Descanso?" (receita sem whirlpool) nem o motivo de um bloqueio do aquecimento. O
   aplicativo mostra que o tempo parou e manda olhar o visor.
 - Com a tela do celular apagada os avisos podem não tocar. Durante a brassagem o aplicativo mantém a tela acesa.
@@ -85,8 +85,9 @@ The phone keeps only the recipes the user asks for, the last equipment and the r
 ### Known limits
 
 - Classic Bluetooth only (HC-05/HC-06), which the iPhone does not accept. A BLE module needs only another class in `src/link/`.
-- After the malt goes in, the firmware answers `E14` to every query. Whoever connects then sees the temperature or the stage as soon
-  as the equipment sends it; if it is waiting for a confirmation, the app asks to look at the display.
+- Whoever connects in the middle of a brew sees the pending confirmation at once, and the temperature or the stage as soon as the
+  equipment sends it. With firmware from before 28/12/2026, which answers `E14` to every query after the malt, the app asks to look
+  at the display.
 - The equipment does not report the "Iniciar Descanso?" screen (recipe without whirlpool) nor the reason why the heating is blocked. The
   app shows that the time stopped and asks to look at the display.
 - With the phone screen off the warnings may not sound. During a brew the app keeps the screen on.

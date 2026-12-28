@@ -71,7 +71,12 @@ export function applyScreen(brew, screen, option, recipes, now) {
   if (question.kind === 'addition') {
     // "15.00g - Saaz"
     const [, grams, name] = /^([\d.]+)g - (.*)$/.exec(option ?? '') ?? []
-    if (brew.recipe && name !== undefined && brew.recipe.additions[brew.addition]?.name !== name.trim()) brew.recipe = null
+    if (brew.recipe && name !== undefined) {
+      // Found again in the middle of the boil, the phone does not know how many were done: the place is the one of this addition.
+      const place = brew.recipe.additions.findIndex((other, i) => i >= brew.addition && other.name === name.trim() && other.grams === Number(grams))
+      if (place < 0) brew.recipe = null
+      else brew.addition = place
+    }
     text = name === undefined ? text : `Coloque ${additionText({ grams: Number(grams), name: name.trim() })}.`
   }
   brew.question = { kind: question.kind, text }

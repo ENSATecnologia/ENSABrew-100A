@@ -23,8 +23,10 @@
 void replyCommand(int type, byte cmd, JsonObject dataObject) 
 {
   JsonObject replyObject;
+  // Depois da queda do malte só a tela atual (0x03) é respondida: ela não muda nada, e é como o APP 
+  // que se reconecta sabe qual confirmação está pendente.
   // O envio de receitas (0x01) pode levar ao STANDBY, então é recusado com processo em andamento
-  if(_derrubaMalte || (cmd == 0x01 && processoEmAndamento())) 
+  if((_derrubaMalte && cmd != 0x03) || (cmd == 0x01 && processoEmAndamento())) 
   {
     code = F("E14");
     setJsonData(type, cmd);

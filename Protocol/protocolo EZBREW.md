@@ -789,6 +789,8 @@
 			 "typeCmd":"FF",
 			 "cmd":"03"}
 
+	*Obs: respondida também durante a brassagem, inclusive depois da queda do malte, e não muda nada no equipamento. Serve para o APP que se reconecta saber qual confirmação está pendente ("Derrubar Malte?", "Iniciar Fervura?", "Colocar Adicao?", "Iniciar Whirpool?"). "Void" é etapa em andamento, sem pergunta. O firmware anterior a 28/12/2026 responde "E14" depois da queda do malte.
+
 	- Exemplo de resposta: ("opcao" só vem se a tela tiver uma opção escolhida; na tela de senha vem "digitado")
 
 			{"header":"4E",

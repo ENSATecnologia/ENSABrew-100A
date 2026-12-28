@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Equipment } from '../src/core/equipment.js'
 import { describe as describeBrew } from '../src/core/brew.js'
+import { Receiver } from '../src/core/protocol.js'
 import { Simulator } from '../src/core/simulator.js'
 import { FirmwareProcess } from './firmware.js'
 
@@ -18,6 +19,10 @@ const recipe = (name = 'Pilsen') => ({
   whirlpools: [1],
   rest: 1,
 })
+
+/** What the firmware before 28/12/2026 would have sent, during a brew with the malt in. */
+const olderFirmware = (text) => new Receiver().push(text).map((message) =>
+  JSON.stringify(message.typeCmd === 'FF' && message.cmd === '03' ? { ...message, tela: undefined, opcao: undefined, code: ['E14'] } : message)).join('')
 
 /** Phone and equipment, both in simulated time. `damage` changes or drops what the phone sends. */
 class Bench {
@@ -42,7 +47,7 @@ class Bench {
     }, state)
     this.port.onData = (text) => {
       this.keepAlives += /"typeCmd": *"EE", *"cmd": *"00"/.test(text.replace(/\s+/g, ' '))
-      this.phone.receive(text)
+      this.phone.receive(this.older ? olderFirmware(text) : text)
     }
   }
 
@@ -224,6 +229,67 @@ for (const [name, create] of PORTS) {
     await rejects(bench.phone.sendRecipe(recipe('Outra')), 'E14')
     await rejects(bench.phone.loadSettings(), 'E14')
     assert.equal(now.brew.active, true)
+  })
+
+  // Leaves the brew at `kind`, which came after `confirm` answers, with the phone gone; returns the recipe the phone keeps.
+  const leaveAt = async (bench, state, kind, answers) => {
+    await bench.phone.connect()
+    await bench.phone.sendRecipe(recipe())
+    await bench.phone.startBrew(1)
+    for (const answer of answers) {
+      await bench.question(answer, 1200)
+      await bench.phone.confirm()
+      await bench.run(3000)
+    }
+    await bench.question(kind, 1200)
+    const known = state.brew.recipe
+    bench.phone.disconnected()
+    bench.close()
+    await bench.run(100000)
+    return known
+  }
+
+  scenario('found again at a question after the malt: the phone tells which one, and confirms it', async (bench, state) => {
+    const known = await leaveAt(bench, state, 'boil', ['malt'])
+    bench.open()
+    bench.phone.restore(known)
+    await bench.phone.connect()
+    const now = bench.phone.state
+    assert.equal(now.brew.question.kind, 'boil')
+    assert.equal(now.brew.recipe.name, 'Pilsen')
+    await bench.phone.confirm()
+    await bench.until(() => now.brew.phase === 'boil' && !now.brew.question, 10, 'heating to the boil')
+    assert.equal(now.brew.active, true)
+  })
+
+  scenario('found again at the second addition of the same minute: names it and keeps the recipe', async (bench, state) => {
+    // The second one of the same minute is asked without a message: only who asks knows it.
+    const known = await leaveAt(bench, state, 'addition', ['malt', 'boil', 'addition'])
+    await bench.port.press('ENTER')
+    bench.open()
+    bench.phone.restore(known)
+    await bench.phone.connect()
+    const now = bench.phone.state
+    assert.match(now.brew.question.text, /2 g de Irish/)
+    assert.equal(now.brew.addition, 2)
+    assert.equal(now.brew.recipe.name, 'Pilsen')
+    await bench.phone.confirm()
+    await bench.question('whirlpool', 200)
+    assert.equal(now.brew.recipe.name, 'Pilsen')
+  })
+
+  scenario('older firmware, which does not tell the question after the malt: follows the brew as before', async (bench, state) => {
+    const known = await leaveAt(bench, state, 'boil', ['malt'])
+    bench.older = true
+    bench.open()
+    bench.phone.restore(known)
+    await bench.phone.connect()
+    const now = bench.phone.state
+    assert.equal(now.connected, true)
+    assert.equal(now.brew.active, true)
+    assert.equal(now.brew.question, null)
+    await bench.port.press('ENTER')
+    await bench.until(() => now.brew.temperature > 50, 20, 'temperature of the boil')
   })
 
   scenario('the link drops for a moment with the app open: no false alarm', async (bench, state) => {
