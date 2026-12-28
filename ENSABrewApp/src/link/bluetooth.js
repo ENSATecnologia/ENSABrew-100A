@@ -9,13 +9,16 @@ export class BluetoothPort {
   onClose = () => {}
   listeners = []
 
+  constructor(plugin = Bluetooth) { this.plugin = plugin }
+
   async open(address) {
+    this.#forget()
     this.listeners = [
-      await Bluetooth.addListener('data', ({ text }) => this.onData(text)),
-      await Bluetooth.addListener('closed', () => this.onClose()),
+      await this.plugin.addListener('data', ({ text }) => this.onData(text)),
+      await this.plugin.addListener('closed', () => this.onClose()),
     ]
     try {
-      await Bluetooth.connect({ address })
+      await this.plugin.connect({ address })
     } catch (error) {
       this.#forget()
       throw error
@@ -23,13 +26,16 @@ export class BluetoothPort {
   }
 
   // A message that does not leave is a message without an answer, and the request already deals with that.
-  send(text) { return Bluetooth.write({ text }).catch(() => {}) }
+  send(text) { return this.plugin.write({ text }).catch(() => {}) }
   now() { return Date.now() }
 
   async close() {
     this.#forget()
-    await Bluetooth.disconnect()
+    await this.plugin.disconnect()
   }
 
-  #forget() { this.listeners.forEach((listener) => listener.remove()) }
+  #forget() {
+    this.listeners.forEach((listener) => listener.remove())
+    this.listeners = []
+  }
 }

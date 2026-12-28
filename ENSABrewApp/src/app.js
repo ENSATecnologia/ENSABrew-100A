@@ -56,11 +56,15 @@ async function link(which, address) {
 }
 
 async function reconnect(which, address) {
+  // The link can drop again while it is being opened: one loop is enough.
+  if (which.retrying) return
+  which.retrying = true
   while (which === port && !state.connected) {
     await pause(RETRY)
     if (which !== port) return
-    try { await link(which, address) } catch { await which.close().catch(() => {}) }
+    try { await link(which, address) } catch { if (which === port) await which.close().catch(() => {}) }
   }
+  which.retrying = false
 }
 
 /** Opens the last equipment, or the one chosen; keeps trying while the user does not choose something else. */

@@ -20,6 +20,7 @@ const test = (id) => page.locator(`[data-test=${id}]`)
 const picture = async (name) => {
   if (!folder) return
   await page.locator('.q-notification').waitFor({ state: 'detached' })
+  await page.locator('.q-spinner').waitFor({ state: 'detached' })
   await page.waitForTimeout(400)
   await page.screenshot({ path: `${folder}/${name}.png` })
 }
