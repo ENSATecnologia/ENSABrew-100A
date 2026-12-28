@@ -10,7 +10,7 @@ const HEATING = ['MASH', 'BOIL', 'ADDITION']
 const PROCESS = ['START', 'MALT', 'MASH', 'ASK_BOIL', 'START_BOIL', 'BOIL', 'ADDITION', 'ASK_WHIRLPOOL', 'START_WHIRLPOOL', 'WHIRLPOOL', 'ASK_REST', 'START_REST', 'REST']
 const SCREENS = {
   STANDBY: 'Stand-By', MENU: 'Menu Principal', RECIPES: 'Menu Receitas', MALT: 'Derrubar Malte?', ASK_BOIL: 'Iniciar Fervura?',
-  ADDITION: 'Colocar Adicao?', ASK_WHIRLPOOL: 'Iniciar Whirpool?',
+  ADDITION: 'Colocar Adicao?', ASK_WHIRLPOOL: 'Iniciar Whirpool?', ASK_REST: 'Iniciar Descanso?',
 }
 
 const clock = (seconds) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
@@ -42,7 +42,8 @@ export class Simulator {
     this.temperatureTimer = this.settings.temperatureInterval - 9 // already on for some seconds
     this.keepAlive = this.waitAlive = 0
     this.powerTimer = 0
-    this.fault = null
+    this.fault = null // '1' sensor, '3' empty kettle; the temperature that does not rise ('2') only exists in the firmware
+    this.told = null
     this.parts = 0
     this.levels = { level1: this.inputs.level1, level2: this.inputs.level2 }
     this.dryTime = 0
@@ -80,6 +81,10 @@ export class Simulator {
     this.#temperatureNews()
     this.#safety()
     this.#ports()
+    if (this.told !== this.fault) {
+      this.told = this.fault
+      this.#answer('EE', '05', { bloqueio: this.fault ?? '0' })
+    }
     if (this.sendAlive) {
       this.sendAlive = false
       this.waitAlive = 10
@@ -125,7 +130,7 @@ export class Simulator {
   #answer(typeCmd, cmd, fields = {}) { this.#write({ id: this.id, typeCmd, cmd, ...fields }) }
   #code(type, cmd, code) { this.#answer(hex(type), hex(cmd), { code: [code] }) }
   #setOption() {
-    if (this.state === 'STANDBY' || this.state === 'MALT' || this.state === 'ASK_BOIL' || this.state === 'ASK_WHIRLPOOL') this.option = null
+    if (this.state === 'STANDBY' || this.state === 'MALT' || this.state === 'ASK_BOIL' || this.state === 'ASK_WHIRLPOOL' || this.state === 'ASK_REST') this.option = null
     if (this.state === 'MENU') this.option = 'Escolhe Receita'
     if (this.state === 'RECIPES') this.option = 'Voltar'
     if (this.state === 'ADDITION') {
@@ -330,7 +335,7 @@ export class Simulator {
       })
       case 0x03:
         this.#setOption()
-        return reply({ tela: SCREENS[this.state] ?? 'Void', opcao: this.option ?? 'Void' })
+        return reply({ tela: SCREENS[this.state] ?? 'Void', opcao: this.option ?? 'Void', bloqueio: this.fault ?? '0' })
       case 0x0d: return reply({ calFactor: settings.meterFactor.toFixed(2) })
       case 0x0e: return reply({ time: String(settings.powerFailure) })
       case 0x0f: return reply({ time: String(settings.temperatureInterval) })
@@ -579,15 +584,18 @@ export class Simulator {
   #dry() { return this.dryTime >= 2000 }
   #safety() {
     this.dryTime = this.inputs.level1 ? 0 : this.dryTime + STEP
+    const cause = this.looseTime >= 4 ? '1' : this.looseTime === 0 && this.#dry() ? '3' : null
     if (!HEATING.includes(this.state)) {
       this.element = this.pwm = 0
       this.fault = null
-    } else if (!this.fault && (this.looseTime >= 4 || this.#dry())) {
+    } else if (this.fault) {
+      this.fault = cause ?? this.fault
+    } else if (cause) {
       this.element = this.pwm = 0
       this.countingBefore = this.counting
       this.counting = false
       this.closeTime = 0
-      this.fault = true
+      this.fault = cause
     }
   }
 

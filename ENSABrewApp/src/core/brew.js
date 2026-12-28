@@ -12,6 +12,7 @@ export const idleBrew = () => ({
   step: 1,
   counting: false,
   paused: false,
+  blocked: null, // why the equipment turned the heating off: sensor | rise | level | other. Older firmware does not tell it
   remaining: null, // seconds of the mash step, whirlpool or rest; in the boil, up to the next addition
   sinceAddition: 0,
   addition: 0, // additions already done
@@ -36,7 +37,7 @@ function finish(brew) {
   const last = brew.phase === 'rest' || (brew.phase === 'whirlpool' && brew.recipe?.rest === 0)
   const nearEnd = brew.counting && brew.remaining !== null && brew.remaining <= brew.interval + 3
   Object.assign(brew, {
-    active: false, counting: false, paused: false, question: null, power: null, remaining: null,
+    active: false, counting: false, paused: false, blocked: null, question: null, power: null, remaining: null,
     result: brew.phase === 'unknown' ? 'ended' : last && nearEnd ? 'done' : 'stopped',
   })
 }
@@ -48,6 +49,7 @@ const QUESTIONS = {
   'Iniciar Fervura?': { kind: 'boil', phase: 'mash', text: 'Patamares prontos. Retire o malte antes de ferver.' },
   'Colocar Adicao?': { kind: 'addition', phase: 'boil', text: 'Coloque a adição.' },
   'Iniciar Whirpool?': { kind: 'whirlpool', phase: 'boil', text: 'Fervura terminada. Pode iniciar o whirlpool.' },
+  'Iniciar Descanso?': { kind: 'rest', phase: 'boil', text: 'Fervura terminada. Pode iniciar o descanso.' },
 }
 
 export function applyScreen(brew, screen, option, recipes, now) {
@@ -86,6 +88,16 @@ function activate(brew) {
   if (!brew.active) Object.assign(brew, idleBrew(), { active: true, recipe: brew.recipe, temperature: brew.temperature })
 }
 
+const REASONS = { 1: 'sensor', 2: 'rise', 3: 'level' }
+
+/** Heating blocked or free again, in the event or in the answer about the screen, where older firmware has no such field. */
+export function applyBlock(brew, reason) {
+  if (reason === undefined) return
+  if (reason !== '0') activate(brew)
+  brew.blocked = reason === '0' ? null : (REASONS[reason] ?? 'other')
+  brew.paused = brew.blocked !== null && brew.counting
+}
+
 /** The user confirmed. With another addition at the same minute, the equipment asks again without telling the app. */
 export function confirmed(brew) {
   if (brew.question?.kind !== 'addition') return
@@ -98,7 +110,7 @@ export function confirmed(brew) {
 export function applyTemperature(brew, text) {
   brew.sensorFault = !Number.isFinite(Number(text))
   brew.temperature = brew.sensorFault ? null : Number(text)
-  if (!brew.active) return
+  if (!brew.active || brew.blocked) return
   if (brew.question) {
     // Only the malt question goes along with the temperature.
     if (brew.question.kind === 'malt') return
@@ -118,7 +130,7 @@ export function applyBrewData(brew, message, now) {
   if (brew.counting && !brew.paused && brew.lastData !== null) {
     brew.interval = Math.min(60, Math.max(1, Math.round((now - brew.lastData) / 1000)))
   }
-  Object.assign(brew, { question: null, paused: false, sensorFault: false, lastData: now, power: message.pwm === undefined ? 0 : Number(message.pwm) })
+  Object.assign(brew, { question: null, paused: false, blocked: null, sensorFault: false, lastData: now, power: message.pwm === undefined ? 0 : Number(message.pwm) })
   if (message.patamar !== undefined) {
     const step = Number(message.patamar)
     if (brew.recipe && step > brew.recipe.steps.length) brew.recipe = null

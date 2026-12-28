@@ -22,7 +22,15 @@ const RESULTS = {
 }
 const powerFail = computed(() => state.powerFailAt !== null && ui.now - state.powerFailAt < 60000)
 
+const BLOCKS = {
+  sensor: { title: 'Sensor de temperatura sem leitura', text: 'Confira o cabo do sensor.' },
+  rise: { title: 'A temperatura não está subindo', text: 'Confira a resistência, a ligação elétrica dela e se o sensor está dentro do líquido.' },
+  level: { title: 'Panela de baixo sem líquido', text: 'Complete até o nível mínimo. Se já houver líquido, confira o cabo do sensor de nível.' },
+  other: { title: 'O equipamento desligou o aquecimento', text: 'Veja o motivo no visor.' },
+}
+
 const doing = computed(() => {
+  if (brew.value.blocked) return 'Aquecimento desligado'
   if (brew.value.question) return 'Esperando você'
   if (brew.value.paused) return 'Tempo parado'
   if (brew.value.phase === 'unknown') return 'Os dados da etapa chegam em seguida'
@@ -44,7 +52,7 @@ const stages = computed(() => {
 })
 const ICONS = { done: mdiCheckCircle, now: mdiPlayCircle, later: mdiCircleOutline }
 
-const CONFIRM = { malt: 'Malte colocado', boil: 'Iniciar a fervura', addition: 'Adição colocada', whirlpool: 'Iniciar o whirlpool' }
+const CONFIRM = { malt: 'Malte colocado', boil: 'Iniciar a fervura', addition: 'Adição colocada', whirlpool: 'Iniciar o whirlpool', rest: 'Iniciar o descanso' }
 const stop = () => $q.dialog({
   title: 'Parar a brassagem?', message: 'O aquecimento desliga e a receita recomeça do início na próxima vez.',
   cancel: { flat: true, label: 'Voltar' }, ok: { color: 'negative', unelevated: true, label: 'Parar' },
@@ -60,7 +68,11 @@ const stop = () => $q.dialog({
       </div>
 
       <template v-if="brew.active">
-        <div v-if="brew.question" class="card question" data-test="question">
+        <div v-if="brew.blocked" class="card alert" data-test="blocked">
+          <h2>{{ BLOCKS[brew.blocked].title }}</h2>
+          <div>O aquecimento foi desligado. {{ BLOCKS[brew.blocked].text }} Depois de resolver, aperte ENTER no equipamento para continuar.</div>
+        </div>
+        <div v-else-if="brew.question" class="card question" data-test="question">
           <div class="text-h6 q-mb-md">{{ brew.question.text }}</div>
           <q-btn unelevated color="white" text-color="secondary" class="action" :label="CONFIRM[brew.question.kind]" :loading="ui.busy" @click="run((equipment) => equipment.confirm())" />
         </div>

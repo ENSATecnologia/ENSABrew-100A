@@ -179,7 +179,7 @@ void getTelaAtual(int type, byte cmd, JsonObject dataObject)
   snprintf(typeCommandUpper, sizeof(typeCommandUpper), "%02X", (unsigned int)type & 0xFF);
   snprintf(commandUpper, sizeof(commandUpper), "%02X", (unsigned int)cmd);
 
-  StaticJsonDocument<JSON_OBJECT_SIZE(7) + 192> jsonSendBuffer;
+  StaticJsonDocument<JSON_OBJECT_SIZE(9) + JSON_ARRAY_SIZE(1) + 192> jsonSendBuffer;
   JsonObject enviaTelaObjJson = jsonSendBuffer.to<JsonObject>();
 
   enviaTelaObjJson[F("header")] = F("4E");
@@ -194,6 +194,9 @@ void getTelaAtual(int type, byte cmd, JsonObject dataObject)
     enviaTelaObjJson[F("digitado")] = entradaAtual;
   else if(opcaoAtual != F("void"))
     enviaTelaObjJson[F("opcao")] = opcaoAtual;
+
+  // Com o aquecimento bloqueado, o visor mostra o motivo no lugar da tela
+  enviaTelaObjJson[F("bloqueio")] = String(falhaAquecimento);
 
   code = F("A2"); // Success!
 

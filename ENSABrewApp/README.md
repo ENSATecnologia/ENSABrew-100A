@@ -15,7 +15,7 @@ funcionando sozinho, sem celular e sem internet: perder a conexão só interromp
 
 | Tela | O que faz |
 | --- | --- |
-| Brassagem | Temperatura, etapa, tempo que falta e receita inteira. Avisa com som e vibração quando é hora do malte, da fervura, de cada adição e do whirlpool, e confirma pelo celular. Também para a brassagem |
+| Brassagem | Temperatura, etapa, tempo que falta e receita inteira. Avisa com som e vibração quando é hora do malte, da fervura, de cada adição, do whirlpool e do descanso, e confirma pelo celular. Se o aquecimento for bloqueado, diz o motivo e o que conferir. Também para a brassagem |
 | Receitas | Mostra as do equipamento (até 5) e as guardadas no celular. Monta, edita, envia, apaga e inicia. Depois de enviar, lê de volta e confere |
 | Ajustes | Intervalos de atualização e, em "Avançado", potência perto do alvo, máximo de patamares, aviso de falta de energia, fator do medidor de água e PID |
 
@@ -28,7 +28,8 @@ O celular guarda só as receitas que o usuário pedir, o último equipamento e a
 - Só Bluetooth clássico (HC-05/HC-06), que o iPhone não aceita. Um módulo BLE pede apenas outra classe em `src/link/`.
 - Quem conecta no meio da brassagem vê na hora a confirmação pendente, e a temperatura ou a etapa assim que o equipamento enviar.
   Com firmware anterior a 28/12/2026, que depois do malte responde `E14` a toda consulta, o aplicativo pede para olhar o visor.
-- O equipamento não avisa a tela "Iniciar Descanso?" (receita sem whirlpool) nem o motivo de um bloqueio do aquecimento. O
+- Aquecimento bloqueado só volta com ENTER no equipamento, depois de resolver o problema; o celular não religa.
+- Firmware anterior a 28/12/2026 não envia o motivo do bloqueio nem a pergunta "Iniciar Descanso?" (receita sem whirlpool): o
   aplicativo mostra que o tempo parou e manda olhar o visor.
 - Com a tela do celular apagada os avisos podem não tocar. Durante a brassagem o aplicativo mantém a tela acesa.
 
@@ -74,7 +75,7 @@ without phone or internet: losing the connection only stops the news, never the 
 
 | Screen | What it does |
 | --- | --- |
-| Brassagem (brew) | Temperature, stage, time left and the whole recipe. Sound and vibration when it is time for the malt, the boil, each addition and the whirlpool, confirmed from the phone. It also stops the brew |
+| Brassagem (brew) | Temperature, stage, time left and the whole recipe. Sound and vibration when it is time for the malt, the boil, each addition, the whirlpool and the rest, confirmed from the phone. If the heating is blocked, it tells why and what to check. It also stops the brew |
 | Receitas (recipes) | The ones in the equipment (up to 5) and the ones kept in the phone. Makes, edits, sends, deletes and starts. After sending, reads back and compares |
 | Ajustes (settings) | Update intervals and, under "Avançado", power close to the target, most mash steps, mains failure warning, water meter factor and PID |
 
@@ -88,8 +89,9 @@ The phone keeps only the recipes the user asks for, the last equipment and the r
 - Whoever connects in the middle of a brew sees the pending confirmation at once, and the temperature or the stage as soon as the
   equipment sends it. With firmware from before 28/12/2026, which answers `E14` to every query after the malt, the app asks to look
   at the display.
-- The equipment does not report the "Iniciar Descanso?" screen (recipe without whirlpool) nor the reason why the heating is blocked. The
-  app shows that the time stopped and asks to look at the display.
+- Blocked heating only comes back with ENTER at the equipment, after the problem is solved; the phone does not turn it on again.
+- Firmware from before 28/12/2026 does not send the reason of the block nor the "Iniciar Descanso?" question (recipe without
+  whirlpool): the app shows that the time stopped and asks to look at the display.
 - With the phone screen off the warnings may not sound. During a brew the app keeps the screen on.
 
 ### Development

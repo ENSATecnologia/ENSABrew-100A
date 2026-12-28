@@ -789,7 +789,7 @@
 			 "typeCmd":"FF",
 			 "cmd":"03"}
 
-	*Obs: respondida também durante a brassagem, inclusive depois da queda do malte, e não muda nada no equipamento. Serve para o APP que se reconecta saber qual confirmação está pendente ("Derrubar Malte?", "Iniciar Fervura?", "Colocar Adicao?", "Iniciar Whirpool?"). "Void" é etapa em andamento, sem pergunta. O firmware anterior a 28/12/2026 responde "E14" depois da queda do malte.
+	*Obs: respondida também durante a brassagem, inclusive depois da queda do malte, e não muda nada no equipamento. Serve para o APP que se reconecta saber qual confirmação está pendente ("Derrubar Malte?", "Iniciar Fervura?", "Colocar Adicao?", "Iniciar Whirpool?", "Iniciar Descanso?"). "Void" é etapa em andamento, sem pergunta. O firmware anterior a 28/12/2026 responde "E14" depois da queda do malte.
 
 	- Exemplo de resposta: ("opcao" só vem se a tela tiver uma opção escolhida; na tela de senha vem "digitado")
 
@@ -801,7 +801,10 @@
 			 "cmd":"03",
 			 "tela":"Menu Principal",
 			 "opcao":"Escolhe receita",
+			 "bloqueio":"0",
 			 "code":["A2"]}
+
+	*Obs: "bloqueio" diz se o aquecimento está bloqueado e por quê, com os números do evento EE/05. O firmware anterior a 28/12/2026 não envia este campo.
 
 #### Respostas à comandos e solicitações
 
@@ -913,6 +916,7 @@
 | Leitura da temperatura | EE   	 	    | 02           |
 | Fluxo			         | EE   	 	    | 03           |
 | Leitura AC	         | EE   	 	    | 04           |
+| Aquecimento bloqueado  | EE   	 	    | 05           |
 
 ###### Keep Alive
 
@@ -990,6 +994,27 @@
 			 "cmd":"04",
 			 "ac":"1"}
 
+###### Aquecimento bloqueado
+
+	05 - Subcabeçalho para evento de aquecimento bloqueado: enviado uma vez a cada mudança
+
+		-> 0: liberado (ENTER no equipamento, com o problema resolvido, ou fim da brassagem)
+		-> 1: sensor de temperatura solto, em curto ou fora da faixa
+		-> 2: aquecendo sem a temperatura subir
+		-> 3: panela de baixo sem líquido no nível mínimo
+
+	- Exemplo:
+     
+			{"header":"4E",
+			 "product":"0002",
+			 "type":"D002",
+			 "id":"1020ABC01",
+			 "typeCmd":"EE",
+			 "cmd":"05",
+			 "bloqueio":"3"}
+
+	*Obs: com o aquecimento bloqueado, o primeiro ENTER só libera e continua a etapa; ele não responde a pergunta da tela. O APP deve tratar um número desconhecido como bloqueado, sem motivo definido.
+
 #### Envio das telas atuais do Hardware para o app
 
 * À cada mudança de tela, o equipamento enviará a tela atual para o app.
@@ -1016,6 +1041,7 @@
 | Criar receita           | Parâmetros de criação de uma nova receita					 |
 | Editar receitas         | Parâmetros de edição de uma receita	existente				 |
 | Configurar data e hora  | Configurar os parâmetros de data e hora do dispositivo		 |
+| Iniciar Descanso?       | Fim da fervura em receita sem whirlpool: espera ENTER         |
 | Adicionar água          | Adição de água automática, seleção da quantidade em litros	 |
   
 

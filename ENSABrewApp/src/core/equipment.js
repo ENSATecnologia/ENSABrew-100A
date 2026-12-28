@@ -1,6 +1,6 @@
 // The equipment as the app sees it: requests with their answers, and the state kept up to date by what it sends.
 // The brew belongs to the equipment. Losing the connection only stops the news.
-import { applyBrewData, applyScreen, applyTemperature, confirmed, idleBrew, lostBrew, startBrew } from './brew.js'
+import { applyBlock, applyBrewData, applyScreen, applyTemperature, confirmed, idleBrew, lostBrew, startBrew } from './brew.js'
 import { Receiver, codeOf, encode, errorText, isError } from './protocol.js'
 import { fromEquipment, LIMITS, normalize, problems, sameRecipe, toParts } from './recipe.js'
 import { settingProblems } from './settings.js'
@@ -78,6 +78,7 @@ export class Equipment {
         if (state.brew.phase === 'unknown') state.brew.active = false
       }
       else if (cmd === '04' && message.ac === '0') state.powerFailAt = now
+      else if (cmd === '05') applyBlock(state.brew, message.bloqueio)
     } else if (typeCmd === undefined && message.tela !== undefined) {
       state.screen = message.tela
       state.water = null
@@ -134,9 +135,11 @@ export class Equipment {
       // Brewing, or filling the kettle: the data that comes next tells which one. E14 is the firmware from before
       // 28/12/2026, which after the malt does not tell the screen, not even if it is waiting for a confirmation.
       if (!state.water) state.brew.active = true
+      applyBlock(state.brew, screen.bloqueio)
     } else {
       state.screen = screen.tela
       applyScreen(state.brew, screen.tela, screen.opcao, state.recipes, this.#link.now())
+      applyBlock(state.brew, screen.bloqueio)
       // Reading the recipes takes the display back to the first screen: not while someone uses the panel.
       state.panelInUse = !FREE_SCREENS.includes(screen.tela)
       if (!state.brew.active && !state.panelInUse) {
@@ -235,9 +238,12 @@ export class Equipment {
     } catch { /* the data of the step tells it later */ }
   }
 
-  /** ENTER, only while the equipment is asking. Never repeated: a second ENTER would answer the next question. */
+  /**
+   * ENTER, only while the equipment is asking. Never repeated: a second ENTER would answer the next question. With the
+   * heating blocked, ENTER would turn it on again: that is only done at the equipment, by who solved the problem.
+   */
   async confirm() {
-    if (!this.state.brew.question) return
+    if (!this.state.brew.question || this.state.brew.blocked) return
     const { question } = this.state.brew
     await this.#request('CC', '05', { vKey: 'ENTER' }, { again: false })
     await this.#link.wait(400)

@@ -521,6 +521,11 @@ String enviaTela(boolean auxSendData)
       resetEnviosTela();
       break;
 
+    case mMENU_DESCANSO:
+      telaAtual = F("Iniciar Descanso?");
+      resetEnviosTela();
+      break;
+
     case mADICAO_FERVURA:
       telaAtual = F("Colocar Adicao?");
       opcaoAtual = (String((float)(adicaoFervura[numAdicao].qtde), 2) +

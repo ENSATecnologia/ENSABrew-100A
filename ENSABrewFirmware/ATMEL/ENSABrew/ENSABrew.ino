@@ -498,6 +498,7 @@ enum auxTypeCommand
 	_READ_AC,
 	_READ_PORT,
 	_COUNT_FLUX,
+	_BLOQUEIO,
 	
 	_LOOP_FERVURA,
 	_LOOP_WHIRLPOOL,
@@ -586,7 +587,7 @@ double mediaTemperature = 0;
 // Leituras inválidas seguidas do sensor
 uint8_t contaFalhaSensor = 0;
 
-// Motivo do bloqueio do aquecimento
+// Motivo do bloqueio do aquecimento. Os números vão no campo "bloqueio" do protocolo: não mudar
 enum tiposFalhaAquecimento
 {
 	AQUECIMENTO_OK = 0,
@@ -595,6 +596,8 @@ enum tiposFalhaAquecimento
 	FALHA_NIVEL,		// Panela de baixo sem líquido no nível mínimo
 };
 uint8_t falhaAquecimento = AQUECIMENTO_OK;
+// Último motivo avisado ao APP (ver "communicationAPPTasks")
+uint8_t bloqueioAvisado = AQUECIMENTO_OK;
 // Guarda se o tempo da etapa estava contando antes da falha
 boolean _contaTempoFalha = false;
 // Referências para verificar se a temperatura está subindo

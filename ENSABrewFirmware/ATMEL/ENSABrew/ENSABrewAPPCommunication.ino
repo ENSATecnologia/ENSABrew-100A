@@ -21,6 +21,18 @@
 
 void communicationAPPTasks(void )
 {
+	// Aquecimento bloqueado, liberado ou com outro motivo: avisa uma vez a cada mudança
+	if(_connectedAPP && falhaAquecimento != bloqueioAvisado)
+	{
+		bloqueioAvisado = falhaAquecimento;
+		// Informações sobre o dado (tipo do cabeçalho, tipo do dado e tamanho do dado)
+		uint8_t auxInfoData[3] = {_HEADER_EVENT, _BLOQUEIO, 1};
+		// Dado em si, com o número do comando
+		String auxSendData[2] = {F("05"), String(bloqueioAvisado)};
+		// Envia o dado ao APP
+		sendDataAPP(&auxInfoData[0], &auxSendData[0]);
+	}
+
 	// Se a flag de envio do keep alive estiver habilitada, faz o envio
 	if(_flagSendKeepAlive)	
 		controlKeepAlive(_SEND);
@@ -268,6 +280,13 @@ void sendDataAPP(uint8_t *auxInfoData, const String *auxSendData)
 
 				bufferSendDataAPP[F("flow")] = auxSendData[1];
 				bufferSendDataAPP[F("liters")] = auxSendData[2];
+
+				break;
+
+			// Evento de bloqueio do aquecimento
+			case _BLOQUEIO:
+
+				bufferSendDataAPP[F("bloqueio")] = auxSendData[1];
 
 				break;
 

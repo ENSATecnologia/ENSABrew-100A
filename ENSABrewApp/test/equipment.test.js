@@ -21,8 +21,10 @@ const recipe = (name = 'Pilsen') => ({
 })
 
 /** What the firmware before 28/12/2026 would have sent, during a brew with the malt in. */
-const olderFirmware = (text) => new Receiver().push(text).map((message) =>
-  JSON.stringify(message.typeCmd === 'FF' && message.cmd === '03' ? { ...message, tela: undefined, opcao: undefined, code: ['E14'] } : message)).join('')
+const olderFirmware = (text) => new Receiver().push(text)
+  .filter(({ typeCmd, cmd, tela }) => !(typeCmd === 'EE' && cmd === '05') && (typeCmd !== undefined || tela !== 'Iniciar Descanso?'))
+  .map((message) => (message.typeCmd === 'FF' && message.cmd === '03' ? { ...message, tela: undefined, opcao: undefined, bloqueio: undefined, code: ['E14'] } : message))
+  .map((message) => JSON.stringify(message)).join('')
 
 /** Phone and equipment, both in simulated time. `damage` changes or drops what the phone sends. */
 class Bench {
@@ -311,15 +313,126 @@ for (const [name, create] of PORTS) {
     assert.equal(state.brew.recipe.name, 'Pilsen')
   })
 
-  scenario('heating blocked by the equipment appears as time stopped, and clears', async (bench, state) => {
+  scenario('heating blocked: tells why, also to a phone that connects then, and clears', async (bench, state) => {
+    await bench.phone.connect()
+    assert.equal(state.brew.blocked, null)
+    await bench.phone.sendRecipe(recipe())
+    await bench.phone.startBrew(1)
+    await bench.run(20000)
+    // Still heating, when no time is counted and the time alone would not show anything.
+    await bench.port.set('level1', false)
+    await bench.until(() => state.brew.blocked === 'level', 10, 'empty kettle told')
+    await bench.run(5000)
+    assert.equal(state.brew.blocked, 'level')
+    await bench.port.set('level1', true)
+    await bench.run(3000)
+    await bench.port.press('ENTER')
+    await bench.until(() => state.brew.blocked === null, 5, 'free after ENTER')
+    await bench.question('malt', 400)
+    await bench.phone.confirm()
+    await bench.until(() => state.brew.counting, 10, 'step 1 counting')
+    const known = state.brew.recipe
+    bench.phone.disconnected()
+    assert.equal(state.brew.blocked, null)
+    bench.close()
+    await bench.port.set('sensorLoose', true)
+    await bench.run(100000)
+    bench.open()
+    bench.phone.restore(known)
+    await bench.phone.connect()
+    const now = bench.phone.state
+    assert.equal(now.brew.active, true)
+    assert.equal(now.brew.blocked, 'sensor')
+    await bench.port.set('sensorLoose', false)
+    await bench.run(3000)
+    await bench.port.press('ENTER')
+    await bench.until(() => now.brew.blocked === null && now.brew.counting, 10, 'counting again')
+    assert.equal(now.brew.step, 1)
+  })
+
+  scenario('blocked at the end of a step: the step does not change in the phone', async (bench, state) => {
+    await bench.phone.connect()
+    await bench.phone.sendRecipe(recipe())
+    await bench.phone.startBrew(1)
+    await bench.question('malt', 400)
+    await bench.phone.confirm()
+    await bench.until(() => state.brew.counting && state.brew.remaining <= 5, 130, 'end of step 1')
+    await bench.port.set('level1', false)
+    await bench.until(() => state.brew.blocked === 'level', 10, 'empty kettle told')
+    await bench.run(5000)
+    // The step may have ended in the 2 s that the level takes.
+    const { step } = state.brew
+    await bench.port.set('level1', true)
+    await bench.run(3000)
+    await bench.port.press('ENTER')
+    await bench.run(2000)
+    assert.equal(state.brew.blocked, null)
+    await bench.until(() => state.brew.step === 2 && state.brew.counting, 300, 'step 2 counting')
+    assert.ok(step <= 2)
+  })
+
+  scenario('blocked while an addition is asked: the phone does not answer in the place of the ENTER that continues', async (bench, state) => {
+    await bench.phone.connect()
+    await bench.phone.sendRecipe(recipe())
+    await bench.phone.startBrew(1)
+    for (const kind of ['malt', 'boil']) {
+      await bench.question(kind, 1200)
+      await bench.phone.confirm()
+    }
+    await bench.question('addition', 1200)
+    await bench.port.set('sensorLoose', true)
+    await bench.until(() => state.brew.blocked === 'sensor', 10, 'loose sensor told')
+    await bench.port.set('sensorLoose', false)
+    await bench.run(3000)
+    const before = bench.sent.length
+    await bench.phone.confirm()
+    assert.equal(bench.sent.length, before)
+    assert.equal(state.brew.blocked, 'sensor')
+    await bench.port.press('ENTER')
+    await bench.until(() => state.brew.blocked === null, 5, 'free after ENTER')
+    assert.match(state.brew.question.text, /15 g de Magnum/)
+    await bench.phone.confirm()
+    await bench.until(() => !state.brew.question, 10, 'back to the boil')
+    assert.equal(state.brew.addition, 1)
+  })
+
+  scenario('recipe without whirlpool: the phone asks before the rest, and confirms it', async (bench, state) => {
+    await bench.phone.connect()
+    await bench.phone.sendRecipe({ ...recipe(), additions: [], whirlpools: [] })
+    await bench.phone.startBrew(1)
+    for (const kind of ['malt', 'boil']) {
+      await bench.question(kind, 1200)
+      await bench.phone.confirm()
+    }
+    await bench.question('rest', 1500)
+    await bench.run(20000)
+    assert.equal(state.brew.question.kind, 'rest')
+    await bench.phone.confirm()
+    await bench.until(() => state.brew.phase === 'rest' && state.brew.counting && !state.brew.question, 10, 'rest')
+    await bench.until(() => !state.brew.active, 90, 'end')
+    assert.equal(state.brew.result, 'done')
+  })
+
+  if (name === 'firmware') scenario('temperature that does not rise: tells why', async (bench, state) => {
+    await bench.phone.connect()
+    await bench.phone.sendRecipe(recipe())
+    await bench.phone.startBrew(1)
+    await bench.port.set('heating', 0)
+    await bench.until(() => state.brew.blocked, 700, 'blocked')
+    assert.equal(state.brew.blocked, 'rise')
+  })
+
+  scenario('older firmware: heating blocked appears as time stopped, and clears', async (bench, state) => {
     await bench.phone.connect()
     await bench.phone.sendRecipe(recipe())
     await bench.phone.startBrew(1)
     await bench.question('malt', 400)
     await bench.phone.confirm()
     await bench.until(() => state.brew.counting, 10, 'step 1 counting')
+    bench.older = true
     await bench.port.set('level1', false)
     await bench.until(() => state.brew.paused, 10, 'stopped without liquid')
+    assert.equal(state.brew.blocked, null)
     assert.equal(state.levels.minimum, false)
     await bench.port.set('level1', true)
     await bench.run(2000)

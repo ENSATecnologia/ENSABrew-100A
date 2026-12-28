@@ -63,10 +63,19 @@ Para consultar o `id` atual:
 
 Somente leitura. E a unica consulta respondida depois da queda do malte; as demais respondem `E14` ate o fim da brassagem.
 
-- `tela`: a pergunta que espera confirmacao (`Derrubar Malte?`, `Iniciar Fervura?`, `Colocar Adicao?`, `Iniciar Whirpool?`) ou `Void`, etapa em andamento sem pergunta
+- `tela`: a pergunta que espera confirmacao (`Derrubar Malte?`, `Iniciar Fervura?`, `Colocar Adicao?`, `Iniciar Whirpool?`, `Iniciar Descanso?`) ou `Void`, etapa em andamento sem pergunta
 - `opcao`: na adicao, a quantidade e o nome (`15.00g - Lupulo`)
+- `bloqueio`: motivo do aquecimento bloqueado, com os numeros abaixo
 
-O firmware anterior a 28/12/2026 responde `E14` tambem a esta consulta depois da queda do malte. O APP deve aceitar os dois.
+O firmware anterior a 28/12/2026 responde `E14` tambem a esta consulta depois da queda do malte, e nao envia `bloqueio`. O APP deve aceitar os dois.
+
+### Evento de aquecimento bloqueado
+
+- `typeCmd = "EE"`
+- `cmd = "05"`
+- `bloqueio`: `0` liberado, `1` sensor de temperatura, `2` temperatura que nao sobe, `3` panela de baixo sem liquido
+
+Enviado uma vez a cada mudanca; quem se conecta depois consulta a tela atual. O primeiro ENTER so libera o aquecimento, com o problema resolvido: ele nao responde a pergunta da tela. Mensagem ou campo desconhecido deve ser ignorado, e numero desconhecido tratado como bloqueado.
 
 ### Erros esperados
 
@@ -145,10 +154,19 @@ To query the current `id`:
 
 Read only. It is the only query answered after the malt drop; the others answer `E14` until the brew ends.
 
-- `tela`: the question waiting for a confirmation (`Derrubar Malte?` malt, `Iniciar Fervura?` boil, `Colocar Adicao?` addition, `Iniciar Whirpool?` whirlpool) or `Void`, a step in progress with no question
+- `tela`: the question waiting for a confirmation (`Derrubar Malte?` malt, `Iniciar Fervura?` boil, `Colocar Adicao?` addition, `Iniciar Whirpool?` whirlpool, `Iniciar Descanso?` rest) or `Void`, a step in progress with no question
 - `opcao`: at an addition, its amount and name (`15.00g - Lupulo`)
+- `bloqueio`: why the heating is blocked, with the numbers below
 
-Firmware from before 28/12/2026 answers `E14` to this query too after the malt drop. The APP must accept both.
+Firmware from before 28/12/2026 answers `E14` to this query too after the malt drop, and does not send `bloqueio`. The APP must accept both.
+
+### Heating blocked event
+
+- `typeCmd = "EE"`
+- `cmd = "05"`
+- `bloqueio`: `0` free, `1` temperature sensor, `2` temperature that does not rise, `3` lower kettle without liquid
+
+Sent once at each change; whoever connects later asks for the current screen. The first ENTER only frees the heating, once the problem is solved: it does not answer the question on the screen. An unknown message or field must be ignored, and an unknown number taken as blocked.
 
 ### Expected errors
 

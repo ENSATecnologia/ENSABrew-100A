@@ -138,6 +138,7 @@ function beep() {
 export function begin() {
   setInterval(() => { ui.now = port?.now() ?? 0 }, 1000)
   watch(() => state.brew.question?.text, (text) => { if (text) beep() })
+  watch(() => state.brew.blocked, (reason) => { if (reason) beep() })
   // Only the recipe in progress, to name the additions if the app is closed and opened again.
   watch(() => state.brew.active, (active) => { if (!active && state.connected) store('brew', null) })
   watch(() => state.brew.active && state.brew.recipe, (recipe) => { if (recipe && !ui.demo) store('brew', recipe) })
