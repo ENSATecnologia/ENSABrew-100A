@@ -14,6 +14,7 @@ O repositorio reune firmware, bibliotecas, protocolo, projeto mecanico, PCB e lo
 | --- | --- |
 | `ENSABrewFirmware/` | Firmware principal e variantes historicas |
 | `LoggerBuffaloBrew/` | Logger operacional Node.js |
+| `ENSABrewApp/` | Aplicativo Android: acompanhar a brassagem, receitas e ajustes por Bluetooth ([README](ENSABrewApp/README.md)) |
 | `ENSABrewPCB/` | Arquivos de PCB |
 | `ENSABrewMechanicalProject/` | Projeto mecanico |
 | `Protocol/` e `ENSABrewProtocol/` | Documentacao de protocolo |
@@ -102,6 +103,7 @@ This repository gathers firmware, libraries, protocol, mechanical project, PCB a
 | --- | --- |
 | `ENSABrewFirmware/` | Main firmware and historical variants |
 | `LoggerBuffaloBrew/` | Node.js operational logger |
+| `ENSABrewApp/` | Android app: follow the brew, recipes and settings over Bluetooth ([README](ENSABrewApp/README.md)) |
 | `ENSABrewPCB/` | PCB files |
 | `ENSABrewMechanicalProject/` | Mechanical project |
 | `Protocol/` and `ENSABrewProtocol/` | Protocol documentation |
