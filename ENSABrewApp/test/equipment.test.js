@@ -1,0 +1,317 @@
+// The app against the equipment. Runs on the simulator and, with BREW_FIRMWARE (path of the program built by
+// ENSATestBench), also on the real firmware: both must behave the same for the app.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { Equipment } from '../src/core/equipment.js'
+import { describe as describeBrew } from '../src/core/brew.js'
+import { Simulator } from '../src/core/simulator.js'
+import { FirmwareProcess } from './firmware.js'
+
+const PORTS = [['simulator', () => new Simulator()]]
+if (process.env.BREW_FIRMWARE) PORTS.push(['firmware', () => new FirmwareProcess(process.env.BREW_FIRMWARE)])
+
+const recipe = (name = 'Pilsen') => ({
+  name,
+  steps: [{ temperature: 45, minutes: 2 }, { temperature: 60, minutes: 2 }],
+  boil: { temperature: 97, minutes: 5 },
+  additions: [{ name: 'Saaz', grams: 20, minutes: 1 }, { name: 'Magnum', grams: 15, minutes: 3 }, { name: 'Irish', grams: 2, minutes: 1 }],
+  whirlpools: [1],
+  rest: 1,
+})
+
+/** Phone and equipment, both in simulated time. `damage` changes or drops what the phone sends. */
+class Bench {
+  constructor(port) {
+    this.port = port
+    this.time = 0
+    this.sent = []
+    this.keepAlives = 0
+    this.damage = (text) => text
+    this.open()
+  }
+
+  open(state) {
+    this.phone = new Equipment({
+      send: (text) => {
+        this.sent.push(JSON.parse(text))
+        const arriving = this.damage(text)
+        return arriving ? this.port.send(arriving) : undefined
+      },
+      wait: (ms) => this.run(ms),
+      now: () => this.time,
+    }, state)
+    this.port.onData = (text) => {
+      this.keepAlives += /"typeCmd": *"EE", *"cmd": *"00"/.test(text.replace(/\s+/g, ' '))
+      this.phone.receive(text)
+    }
+  }
+
+  close() { this.port.onData = () => {} }
+
+  async run(ms) {
+    while (ms > 0) {
+      const step = Math.min(ms, 250)
+      this.time += step
+      await this.port.run(step)
+      ms -= step
+    }
+  }
+
+  async until(condition, seconds, what) {
+    for (let i = 0; i < seconds * 2; i++) {
+      if (condition()) return
+      await this.run(500)
+    }
+    assert.fail(`never happened: ${what}. ${JSON.stringify(this.phone.state.brew)}`)
+  }
+  async question(kind, seconds) {
+    await this.until(() => this.phone.state.brew.question?.kind === kind, seconds, `question ${kind}`)
+  }
+}
+
+for (const [name, create] of PORTS) {
+  const scenario = (title, body) => test(`${name}: ${title}`, async () => {
+    const bench = new Bench(create())
+    try {
+      await bench.run(3000)
+      await body(bench, bench.phone.state)
+    } finally { bench.port.close?.() }
+  })
+  const rejects = (promise, code) => assert.rejects(promise, (error) => { assert.equal(error.code, code); return true })
+
+  scenario('connects by itself, without typing the serial number', async (bench, state) => {
+    await bench.phone.connect()
+    assert.equal(state.id, '1020ABC01')
+    assert.equal(state.connected, true)
+    assert.deepEqual(state.recipes, [])
+    assert.equal(state.settings.power, 95)
+    assert.equal(state.brew.active, false)
+    await bench.until(() => state.brew.temperature === 25, 40, 'temperature on standby')
+  })
+
+  scenario('nobody there: says so instead of waiting forever', async (bench) => {
+    bench.damage = () => null
+    await rejects(bench.phone.connect(), 'SILENT')
+  })
+
+  scenario('sends, edits and deletes recipes', async (bench, state) => {
+    await bench.phone.connect()
+    assert.equal(await bench.phone.sendRecipe(recipe()), 1)
+    assert.equal(await bench.phone.sendRecipe(recipe('Weiss')), 2)
+    assert.deepEqual(state.recipes.map((r) => r.name), ['Pilsen', 'Weiss'])
+    assert.deepEqual(state.recipes[0].additions.map((a) => a.name), ['Magnum', 'Saaz', 'Irish'])
+    const edited = { ...recipe('Weiss 2'), rest: 7, additions: [] }
+    assert.equal(await bench.phone.sendRecipe(edited, 2), 2)
+    assert.equal(state.recipes[1].name, 'Weiss 2')
+    assert.equal(state.recipes[1].rest, 7)
+    assert.equal(state.recipes[1].additions.length, 0)
+    await rejects(bench.phone.sendRecipe(recipe('Pilsen')), 'E13')
+    await rejects(bench.phone.sendRecipe(recipe('Pilsen'), 2), 'E13')
+    await bench.phone.deleteRecipe(1)
+    assert.deepEqual(state.recipes.map((r) => r.name), ['Weiss 2'])
+  })
+
+  scenario('the sixth recipe is refused and the five stay as they were', async (bench, state) => {
+    await bench.phone.connect()
+    for (let i = 1; i <= 5; i++) await bench.phone.sendRecipe(recipe('R' + i))
+    await rejects(bench.phone.sendRecipe(recipe('R6')), 'E10')
+    await bench.phone.loadRecipes()
+    assert.deepEqual(state.recipes.map((r) => r.name), ['R1', 'R2', 'R3', 'R4', 'R5'])
+  })
+
+  scenario('a wrong recipe does not even leave the phone', async (bench) => {
+    await bench.phone.connect()
+    const before = bench.sent.length
+    await rejects(bench.phone.sendRecipe({ ...recipe(), rest: 99 }), 'INVALID')
+    assert.equal(bench.sent.length, before)
+  })
+
+  for (const lost of [1, 2, 3]) {
+    scenario(`part ${lost} of the recipe lost on the way: the right recipe is stored, only once`, async (bench, state) => {
+      await bench.phone.connect()
+      let part = 0
+      bench.damage = (text) => (text.includes('"cmd":"01"') && text.includes('"CC"') && ++part === lost ? null : text)
+      await bench.phone.sendRecipe(recipe())
+      assert.equal(state.recipes.length, 1)
+      assert.equal(state.recipes[0].whirlpools[0], 1)
+      assert.equal(state.recipes[0].additions.length, 3)
+    })
+    scenario(`part ${lost} of the recipe cut in the middle: the right recipe is stored, only once`, async (bench, state) => {
+      await bench.phone.connect()
+      let part = 0
+      bench.damage = (text) => (text.includes('"cmd":"01"') && text.includes('"CC"') && ++part === lost ? text.slice(0, 64) : text)
+      await bench.phone.sendRecipe(recipe())
+      assert.equal(state.recipes.length, 1)
+      assert.equal(state.recipes[0].rest, 1)
+      assert.equal(state.recipes[0].additions.length, 3)
+    })
+  }
+
+  scenario('whole brew: each question comes with what to do, and the end is noticed', async (bench, state) => {
+    await bench.phone.connect()
+    await bench.phone.sendRecipe(recipe())
+    await bench.phone.startBrew(1)
+    assert.equal(state.brew.active, true)
+    assert.equal(describeBrew(state.brew).target, 45)
+    await bench.until(() => state.brew.temperature > 30, 120, 'heating followed')
+    assert.equal(state.brew.counting, false)
+    await bench.question('malt', 400)
+    await bench.run(20000)
+    assert.equal(state.brew.question.kind, 'malt')
+    await bench.phone.confirm()
+    await bench.until(() => state.brew.counting && !state.brew.question, 10, 'step 1 counting')
+    assert.equal(state.brew.step, 1)
+    assert.ok(state.brew.remaining > 60 && state.brew.remaining <= 120)
+    await bench.until(() => state.brew.step === 2 && !state.brew.counting, 200, 'heating to step 2')
+    assert.equal(state.brew.paused, false)
+    assert.equal(describeBrew(state.brew).target, 60)
+    await bench.question('boil', 600)
+    await bench.phone.confirm()
+    await bench.until(() => state.brew.phase === 'boil' && !state.brew.question, 10, 'heating to the boil')
+    assert.equal(state.brew.counting, false)
+    await bench.until(() => state.brew.counting, 900, 'boil counting')
+    assert.equal(state.brew.paused, false)
+    assert.ok(Math.abs(describeBrew(state.brew).phaseRemaining - 300) < 8)
+    assert.match(describeBrew(state.brew).next, /Magnum/)
+    await bench.question('addition', 200)
+    assert.match(state.brew.question.text, /15 g de Magnum/)
+    await bench.phone.confirm()
+    await bench.until(() => !state.brew.question, 10, 'back to the boil')
+    assert.match(describeBrew(state.brew).next, /Saaz/)
+    // Two additions at the same minute: the equipment asks the second without telling the app.
+    await bench.question('addition', 200)
+    assert.match(state.brew.question.text, /20 g de Saaz/)
+    await bench.phone.confirm()
+    await bench.run(3000)
+    assert.match(state.brew.question.text, /2 g de Irish/)
+    await bench.phone.confirm()
+    await bench.until(() => !state.brew.question, 10, 'boil after the last addition')
+    await bench.question('whirlpool', 200)
+    await bench.phone.confirm()
+    await bench.until(() => state.brew.phase === 'whirlpool' && state.brew.counting, 10, 'whirlpool')
+    await bench.until(() => {
+      assert.equal(describeBrew(state.brew).title, state.brew.phase === 'rest' ? 'Descanso' : 'Whirlpool 1')
+      return state.brew.phase === 'rest' && state.brew.counting
+    }, 90, 'rest')
+    await bench.until(() => !state.brew.active, 90, 'end')
+    assert.equal(state.brew.result, 'done')
+  })
+
+  scenario('the brew goes on without the phone, and the phone finds it again', async (bench, state) => {
+    await bench.phone.connect()
+    await bench.phone.sendRecipe(recipe())
+    await bench.phone.startBrew(1)
+    await bench.question('malt', 400)
+    await bench.phone.confirm()
+    await bench.until(() => state.brew.counting, 10, 'step 1 counting')
+    const known = state.brew.recipe
+    bench.phone.disconnected()
+    bench.close()
+    assert.equal(state.connected, false)
+    // More than the keep alive takes to give up on the app.
+    await bench.run(150000)
+    bench.open()
+    bench.phone.restore(known)
+    await bench.phone.connect()
+    const now = bench.phone.state
+    assert.equal(now.id, '1020ABC01')
+    assert.equal(now.brew.active, true)
+    // Heating to step 2: the equipment tells only the temperature, and the step when its time starts.
+    await bench.until(() => now.brew.temperature > 45, 5, 'temperature after reconnecting')
+    assert.equal(now.brew.paused, false)
+    await bench.until(() => now.brew.step === 2 && now.brew.counting, 200, 'step 2 followed after reconnecting')
+    assert.equal(describeBrew(now.brew).target, 60)
+    await rejects(bench.phone.sendRecipe(recipe('Outra')), 'E14')
+    await rejects(bench.phone.loadSettings(), 'E14')
+    assert.equal(now.brew.active, true)
+  })
+
+  scenario('the link drops for a moment with the app open: no false alarm', async (bench, state) => {
+    await bench.phone.connect()
+    await bench.phone.sendRecipe(recipe())
+    await bench.phone.startBrew(1)
+    await bench.question('malt', 400)
+    await bench.phone.confirm()
+    await bench.until(() => state.brew.counting, 10, 'step 1 counting')
+    const receive = bench.port.onData
+    bench.phone.disconnected()
+    bench.close()
+    await bench.run(130000)
+    bench.port.onData = receive
+    await bench.phone.connect()
+    await bench.run(5000)
+    assert.equal(state.brew.active, true)
+    assert.equal(state.brew.paused, false)
+    assert.equal(state.brew.recipe.name, 'Pilsen')
+  })
+
+  scenario('heating blocked by the equipment appears as time stopped, and clears', async (bench, state) => {
+    await bench.phone.connect()
+    await bench.phone.sendRecipe(recipe())
+    await bench.phone.startBrew(1)
+    await bench.question('malt', 400)
+    await bench.phone.confirm()
+    await bench.until(() => state.brew.counting, 10, 'step 1 counting')
+    await bench.port.set('level1', false)
+    await bench.until(() => state.brew.paused, 10, 'stopped without liquid')
+    assert.equal(state.levels.minimum, false)
+    await bench.port.set('level1', true)
+    await bench.run(2000)
+    assert.equal(state.brew.paused, true)
+    await bench.port.press('ENTER')
+    await bench.until(() => !state.brew.paused, 5, 'continues after ENTER on the equipment')
+    await bench.port.set('sensorLoose', true)
+    await bench.until(() => state.brew.sensorFault, 10, 'loose sensor')
+    assert.equal(state.brew.temperature, null)
+  })
+
+  scenario('stopping the brew needs no trip to the equipment', async (bench, state) => {
+    await bench.phone.connect()
+    await bench.phone.sendRecipe(recipe())
+    await bench.phone.startBrew(1)
+    await bench.run(20000)
+    await bench.phone.stopBrew()
+    assert.equal(state.brew.active, false)
+    assert.equal(state.brew.result, 'stopped')
+    await bench.phone.startBrew(1)
+    await bench.question('malt', 400)
+    await bench.phone.confirm()
+    await bench.until(() => state.brew.counting, 10, 'step 1 counting')
+    let first = true
+    bench.damage = (text) => (text.includes('ESC') && first ? (first = false, null) : text)
+    await bench.phone.stopBrew()
+    assert.equal(state.brew.active, false)
+  })
+
+  scenario('settings are saved, and read back from the equipment', async (bench, state) => {
+    await bench.phone.connect()
+    const change = { power: 80, maxSteps: 9, brewInterval: 2, temperatureInterval: 5, powerFailure: 10, meterFactor: 4.8, pid: { on: true, kp: 1.5, ki: 2.5, kd: 3.5 } }
+    await bench.phone.saveSettings({ ...state.settings, ...change })
+    assert.deepEqual(state.settings, change)
+    const before = bench.sent.length
+    await rejects(bench.phone.saveSettings({ ...state.settings, power: 5 }), 'INVALID')
+    await rejects(bench.phone.saveSettings({ ...state.settings, brewInterval: 0 }), 'INVALID')
+    assert.equal(bench.sent.length, before)
+  })
+
+  scenario('answers the keep alive for as long as the phone is there', async (bench) => {
+    await bench.phone.connect()
+    bench.keepAlives = 0
+    await bench.run(250000)
+    assert.ok(bench.keepAlives >= 3, `${bench.keepAlives} in 250 s`)
+  })
+
+  scenario('someone using the panel is not interrupted by the reading of the recipes', async (bench, state) => {
+    await bench.phone.connect()
+    await bench.phone.sendRecipe(recipe())
+    await bench.port.press('ENTER')
+    await bench.port.press('ENTER')
+    await bench.run(500)
+    assert.equal(state.screen, 'Menu Receitas')
+    bench.sent.length = 0
+    await bench.phone.connect()
+    assert.equal(state.panelInUse, true)
+    assert.ok(!bench.sent.some((m) => m.typeCmd === 'FF' && m.cmd === '01'))
+    assert.equal(state.screen, 'Menu Receitas')
+  })
+}
