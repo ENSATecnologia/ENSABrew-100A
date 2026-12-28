@@ -1,0 +1,19 @@
+body { background: #f2f5f4; color: #12211f; font-size: 16px; font-family: system-ui, Roboto, sans-serif; }
+.page { max-width: 640px; margin: 0 auto; padding: 16px 16px 32px; display: flex; flex-direction: column; gap: 14px; }
+.card { background: #fff; border-radius: 14px; padding: 16px; border: 1px solid #dde5e3; }
+.quiet { color: #52625f; }
+.big { font-size: 64px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -1px; }
+.number { font-variant-numeric: tabular-nums; font-weight: 600; }
+h2 { font-size: 18px; line-height: 1.3; font-weight: 600; margin: 0; }
+.q-btn { text-transform: none; font-weight: 600; }
+.action { width: 100%; min-height: 56px; font-size: 18px; }
+.question { background: #12211f; color: #fff; border: 0; }
+.alert { background: #fff4e0; border-color: #f0c27a; }
+.danger { background: #fdecea; border-color: #eba39d; }
+.row-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.stages { display: flex; flex-direction: column; gap: 2px; }
+.stage { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 10px; }
+.stage.now { background: #e0f2ef; font-weight: 600; }
+.stage.done { color: #52625f; }
+.stage .q-icon { font-size: 22px; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

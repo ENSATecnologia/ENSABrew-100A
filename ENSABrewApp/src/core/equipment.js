@@ -27,6 +27,7 @@ export const initialState = () => ({
   water: null, // { flow, liters } while the kettle is being filled
   levels: { minimum: null, maximum: null }, // null = not told yet
   powerFailAt: null,
+  lastNews: 0, // last message that was not an answer
 })
 
 const FREE_SCREENS = ['Stand-By', 'Menu Principal']
@@ -64,12 +65,18 @@ export class Equipment {
     const { state } = this
     const { typeCmd, cmd } = message
     const now = this.#link.now()
-    // Before the brew data, that also has "typeCmd" FF.
+    if (typeCmd !== 'CC' && !(typeCmd === 'FF' && cmd !== '2') && cmd !== '00') state.lastNews = now
     if (typeCmd === 'EE') {
       if (cmd === '00') this.#link.send(encode(message.id, 'EE', '00'))
       else if (cmd === '01') state.levels[message.port === '01' ? 'minimum' : 'maximum'] = message.state === 'HIGH'
-      else if (cmd === '02') applyTemperature(state.brew, message.temp)
-      else if (cmd === '03') state.water = { flow: Number(message.flow), liters: Number(message.liters) }
+      else if (cmd === '02') {
+        applyTemperature(state.brew, message.temp)
+        if (!state.brew.active && state.screen?.startsWith('Menu da Receita')) this.#startedOnPanel()
+      }
+      else if (cmd === '03') {
+        state.water = { flow: Number(message.flow), liters: Number(message.liters) }
+        if (state.brew.phase === 'unknown') state.brew.active = false
+      }
       else if (cmd === '04' && message.ac === '0') state.powerFailAt = now
     } else if (typeCmd === undefined && message.tela !== undefined) {
       state.screen = message.tela
@@ -114,7 +121,7 @@ export class Equipment {
     return condition()
   }
 
-  /** Finds the serial number and what the equipment is doing. */
+  /** Finds the serial number, what the equipment is doing and, if it is free, the recipes and settings. */
   async connect() {
     const { state } = this
     // This request is answered whatever the "id", and with E14 while the brew does not allow it.
@@ -122,20 +129,20 @@ export class Equipment {
     state.id = id
     await this.#request('CC', '00', {}, { accept: ['E14'] })
     const screen = await this.#request('FF', '03', {}, { accept: ['E14'] })
-    state.connected = true
-    if (codeOf(screen) === 'E14') {
-      state.brew.active = true
-    } else if (screen.tela === 'Void') {
-      // Heating the first step or filling the kettle: the data that comes next tells which one.
+    state.lastNews = this.#link.now()
+    if (codeOf(screen) === 'E14' || screen.tela === 'Void') {
+      // Brewing, or filling the kettle: the data that comes next tells which one.
       if (!state.water) state.brew.active = true
     } else {
       state.screen = screen.tela
       applyScreen(state.brew, screen.tela, screen.opcao, state.recipes, this.#link.now())
+      // Reading the recipes takes the display back to the first screen: not while someone uses the panel.
+      state.panelInUse = !FREE_SCREENS.includes(screen.tela)
+      if (!state.brew.active && !state.panelInUse) {
+        try { await this.refresh() } catch (error) { if (error.code !== 'E14') throw error }
+      }
     }
-    if (state.brew.active || state.water || screen.tela === 'Void') return
-    // Reading the recipes takes the display back to the first screen: not while someone uses the panel.
-    state.panelInUse = !FREE_SCREENS.includes(state.screen)
-    if (!state.brew.active && !state.panelInUse) await this.refresh()
+    state.connected = true
   }
 
   async refresh() {
@@ -213,6 +220,18 @@ export class Equipment {
       await this.#request('CC', '04', { receita: [number, ''] }, { again: false, accept: ['E14'] })
     }
     startBrew(this.state.brew, recipe, this.#link.now())
+  }
+
+  /** The equipment does not tell when the brew starts on the panel: asks, if the last screen was the one of a recipe. */
+  async #startedOnPanel() {
+    const { state } = this
+    const { recipe } = state.brew
+    state.screen = null
+    try {
+      const screen = await this.#request('FF', '03', {})
+      if (screen.tela === 'Void' && !state.brew.active && !state.water) startBrew(state.brew, recipe, this.#link.now())
+      else if (screen.tela !== 'Void') state.screen = screen.tela
+    } catch { /* the data of the step tells it later */ }
   }
 
   /** ENTER, only while the equipment is asking. Never repeated: a second ENTER would answer the next question. */

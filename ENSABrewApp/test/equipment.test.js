@@ -294,6 +294,24 @@ for (const [name, create] of PORTS) {
     assert.equal(bench.sent.length, before)
   })
 
+  if (name === 'firmware') scenario('a brew started on the panel is followed from the beginning, with its recipe', async (bench, state) => {
+    await bench.phone.connect()
+    await bench.phone.sendRecipe(recipe())
+    for (const key of ['ENTER', 'ENTER', 'DOWN', 'ENTER', 'DOWN', 'DOWN', 'ENTER']) await bench.port.press(key)
+    await bench.until(() => state.brew.active, 30, 'brew noticed')
+    assert.equal(state.brew.phase, 'mash')
+    assert.equal(describeBrew(state.brew).target, 45)
+    await bench.question('malt', 400)
+    assert.equal(state.brew.recipe.name, 'Pilsen')
+  })
+
+  if (name === 'firmware') scenario('connected while the kettle is being filled: shows the water, not a brew', async (bench, state) => {
+    for (const key of ['ENTER', 'DOWN', 'DOWN', 'ENTER', 'UP', 'ENTER']) await bench.port.press(key)
+    await bench.phone.connect()
+    await bench.until(() => state.water, 5, 'water')
+    assert.equal(state.brew.active, false)
+  })
+
   scenario('answers the keep alive for as long as the phone is there', async (bench) => {
     await bench.phone.connect()
     bench.keepAlives = 0

@@ -1,6 +1,6 @@
 // Limits of the settings. Zero in the intervals would leave the app without news of the brew, so it is not offered.
 export const SETTINGS = {
-  power: { min: 10, max: 100, label: 'Potência perto do alvo', unit: '%', hint: 'Usada nos últimos 3 graus de cada patamar, do segundo em diante.' },
+  power: { min: 10, max: 100, label: 'Potência perto do alvo', unit: '%', hint: 'Para os últimos 3 graus, a partir do segundo patamar.' },
   maxSteps: { min: 1, max: 10, label: 'Máximo de patamares', unit: '', hint: 'Vale para receitas criadas no visor do equipamento.' },
   brewInterval: { min: 1, max: 60, label: 'Atualizar a brassagem a cada', unit: 's', hint: '' },
   temperatureInterval: { min: 1, max: 60, label: 'Atualizar a temperatura em espera a cada', unit: 's', hint: '' },
