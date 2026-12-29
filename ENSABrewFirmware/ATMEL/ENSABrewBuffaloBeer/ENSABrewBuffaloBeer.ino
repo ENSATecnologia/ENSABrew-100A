@@ -176,7 +176,6 @@
 
 #define SERVER_PORT              5000     // Porta de conexão TCP/IP - Server ENSA Tecnologia
 #define ETH_CS                   10       // Select the Ethernet Module.
-#define SD_CS                    4        // De-Select the internal SD Card
 #define TIMEOUT_SOCKET           3        // Timeout connection socketENSA 
 #define SERIAL_BAUD_RATE         115200   // Baud Rate Serial (DEBUG) e Serial1 (Bluetooth)
 #define DATA_UTIL_SERIAL         512      // Tamanho máximo do array "DATA_UTIL_SERIAL"

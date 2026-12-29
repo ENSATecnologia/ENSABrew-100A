@@ -59,8 +59,8 @@ void startPorts(void)
   pinMode(ETH_CS, OUTPUT);
   digitalWrite(ETH_CS, LOW);
  
-  pinMode(SD_CS, OUTPUT);
-  digitalWrite(SD_CS, HIGH);
+  pinMode(PINO_BUZZER, OUTPUT);
+  digitalWrite(PINO_BUZZER, LOW);
 
   pinMode(PINO_SSR, OUTPUT);
   digitalWrite(PINO_SSR, LOW);
