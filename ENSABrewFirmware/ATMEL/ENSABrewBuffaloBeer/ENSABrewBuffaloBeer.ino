@@ -141,6 +141,7 @@
 
 #define MAX_LITROS				 999	  // Quantidade máxima de litros
 #define MAX_CAL_FACTOR			 10	      // Valor máxim do fator de calibração
+#define MIN_CAL_FACTOR			 1	      // Valor mínimo do fator de calibração
 
 #define DEFAULT_MAX_PATAMAR      30        // máximo número default de PATAMARES desejado
 #define DEFAULT_GRAU_MINUTO      1        // grau por minuto desejado
