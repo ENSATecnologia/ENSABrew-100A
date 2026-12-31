@@ -156,6 +156,8 @@
 #define TEMPO_SEM_SUBIDA         600000UL // Tempo (ms) máximo aquecendo sem a temperatura subir "SUBIDA_MINIMA"
 #define SUBIDA_MINIMA            2.0      // Subida mínima (C) esperada dentro de "TEMPO_SEM_SUBIDA"
 #define TEMPO_SEM_FLUXO          15000UL  // Tempo (ms) máximo com a água aberta sem pulso do sensor de fluxo
+#define LEITURAS_NIVEL           4        // Leituras seguidas (*500ms) sem líquido no mínimo para sinalizar panela vazia
+#define TEMPO_LEITURA_NIVEL      500      // Tempo (ms) entre as leituras do nível mínimo
 #define VAZAO_MINIMA             2        // Vazão mínima (L/min) para calcular o tempo máximo do enchimento
 
 #define MAX_RECEITA              10        // MAXIMA RECEITA
@@ -513,6 +515,7 @@ enum tiposFalhaFluxo
 	FLUXO_OK = 0,
 	FLUXO_PARADO,		// Sem pulsos do sensor de fluxo
 	FLUXO_TEMPO,		// Tempo máximo do enchimento esgotado
+	FLUXO_CHEIO,		// Panela no nível máximo
 };
 uint8_t falhaFluxo = FLUXO_OK;
 unsigned long tempoInicioFluxo = 0;
@@ -536,6 +539,7 @@ enum tiposFalhaAquecimento
 	AQUECIMENTO_OK = 0,
 	FALHA_SENSOR,		// Sensor solto, em curto ou fora da faixa
 	FALHA_SUBIDA,		// Aquecendo sem a temperatura subir
+	FALHA_NIVEL,		// Panela sem líquido no nível mínimo
 };
 uint8_t falhaAquecimento = AQUECIMENTO_OK;
 // Guarda se o tempo da etapa estava contando antes da falha
@@ -561,13 +565,17 @@ volatile char dataChar;
 
 boolean statePort_1;
 boolean lastStatePort_1;
-uint16_t lastDebounceTimePort_1;
+unsigned long lastDebounceTimePort_1;
 
 boolean statePort_2;
 boolean lastStatePort_2;
-uint16_t lastDebounceTimePort_2;
+unsigned long lastDebounceTimePort_2;
 
 uint8_t debounceDelay = 100;
+
+// Leituras seguidas sem líquido no nível mínimo (sensor 1)
+uint8_t contaNivelVazio = 0;
+unsigned long tempoLeituraNivel = 0;
 
 //boolean _auxStatePort_1;
 //boolean _auxStatePort_2;

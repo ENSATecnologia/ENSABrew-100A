@@ -554,6 +554,8 @@ void printFluxo(void )
 	{
 		if (falhaFluxo == FLUXO_PARADO)
 			auxString[0] = F("   SEM FLUXO!   ");
+		else if (falhaFluxo == FLUXO_CHEIO)
+			auxString[0] = F(" Panela CHEIA!  ");
 		else
 			auxString[0] = F("Tempo ESGOTADO! ");
 
@@ -578,6 +580,8 @@ void printFalhaAquecimento(void )
 	String auxString[2];
 	if (falhaAquecimento == FALHA_SENSOR)
 		auxString[0] = F("Falha no SENSOR ");
+	else if (falhaAquecimento == FALHA_NIVEL)
+		auxString[0] = F(" Panela VAZIA!  ");
 	else
 		auxString[0] = F(" Temp. NAO SOBE ");
 
@@ -586,6 +590,9 @@ void printFalhaAquecimento(void )
 	// ENTER só é aceito com o sensor respondendo
 	else if (contaFalhaSensor != 0)
 		auxString[1] = F("Verifique o cabo");
+	// ... e com líquido no nível mínimo
+	else if (panelaVazia())
+		auxString[1] = F("Verifique nivel ");
 	else
 		auxString[1] = F("ENTER=Continuar ");
 

@@ -38,13 +38,23 @@ boolean comandoLiberadoEmProcesso(byte cmd)
 }
 
 //WWWWWWWWWW*********************************************************************************
+// Função: desligaSolenoide - Ordem de fechar uma solenóide, aceita também depois da queda do malte
+// Data  : 31/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+boolean desligaSolenoide(byte cmd, JsonObject dataObject) 
+{
+  return (cmd == 0x0C && !dataObject[F("action")].isNull() && dataObject[F("action")].as<long>() == LOW);
+}
+
+//WWWWWWWWWW*********************************************************************************
 // Função: requestCommand
 // Data  : 04/04/2017 13:45
 //WWWWWWWWWW*********************************************************************************
 
 void requestCommand(int type, byte cmd, JsonObject dataObject) 
 {
-  if((_derrubaMalte && cmd != 0x05) || 
+  if((_derrubaMalte && cmd != 0x05 && !desligaSolenoide(cmd, dataObject)) || 
      (processoEmAndamento() && !comandoLiberadoEmProcesso(cmd))) 
   {
     code = F("E14");

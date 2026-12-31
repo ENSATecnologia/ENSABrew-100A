@@ -30,7 +30,7 @@ Dependendo do comando, o pacote tambem pode conter:
 - `gramasAdicao`
 - `minAdicao`
 - `minWhirlpool`
-- `minDescanso`
+- `minDescanso` (0 = sem descanso)
 
 ### Tamanho maximo
 
@@ -61,7 +61,7 @@ Para consultar o `id` atual:
 - `typeCmd = "FF"`
 - `cmd = "03"`
 
-Somente leitura. E a unica consulta respondida depois da queda do malte; as demais respondem `E14` ate o fim da brassagem.
+Somente leitura. E a unica consulta respondida depois da queda do malte; tambem sao aceitos a tecla virtual e fechar um solenoide (`0C` com `action` 00). Os demais comandos respondem `E14` ate o fim da brassagem.
 
 - `tela`: a pergunta que espera confirmacao (`Derrubar Malte?`, `Iniciar Fervura?`, `Colocar Adicao?`, `Iniciar Whirpool?`, `Iniciar Descanso?`) ou `Void`, etapa em andamento sem pergunta
 - `opcao`: na adicao, a quantidade e o nome (`15.00g - Lupulo`)
@@ -121,7 +121,7 @@ Depending on the command, the packet may also include:
 - `gramasAdicao`
 - `minAdicao`
 - `minWhirlpool`
-- `minDescanso`
+- `minDescanso` (0 = no rest)
 
 ### Maximum size
 
@@ -152,7 +152,7 @@ To query the current `id`:
 - `typeCmd = "FF"`
 - `cmd = "03"`
 
-Read only. It is the only query answered after the malt drop; the others answer `E14` until the brew ends.
+Read only. It is the only query answered after the malt drop; the virtual key and closing a solenoid (`0C` with `action` 00) are also accepted. The other commands answer `E14` until the brew ends.
 
 - `tela`: the question waiting for a confirmation (`Derrubar Malte?` malt, `Iniciar Fervura?` boil, `Colocar Adicao?` addition, `Iniciar Whirpool?` whirlpool, `Iniciar Descanso?` rest) or `Void`, a step in progress with no question
 - `opcao`: at an addition, its amount and name (`15.00g - Lupulo`)

@@ -499,6 +499,8 @@
 
 	*OBS: para acionamento sem temporização, colocar 0 em ambos campos acima
 
+	*OBS: depois da queda do malte, só desacionar (00) é aceito; acionar responde "E14"
+
 	- Exemplo: acionar o solenóide 1 por 10 segundos
      
 			{"header":"4E",

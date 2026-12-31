@@ -1515,6 +1515,12 @@ void carregaReceitas()
     if (qtdeReceita >= MAX_RECEITA)
       qtdeReceita = MAX_RECEITA;
     menuReceita[auxInd + 1] = "(" + String(receita.codigo + 1) + ")" + String(receita.nome);
+    // Receita gravada por versão antiga: alvo acima da ebulição nunca é atingido
+    for (register uint8_t ind = 0; ind < MAX_PATAMAR; ind++) 
+    {
+      if (receita.patamar[ind].temperaturaMax > MAX_TEMPERATURA_PATAMAR)
+        receita.patamar[ind].temperaturaMax = MAX_TEMPERATURA_PATAMAR;
+    }
     regReceita[auxInd] = receita;
   }
   enableInterrupts(); // Enable interrupts
@@ -1847,6 +1853,9 @@ void criaEditaReceitaRemota(int type, byte cmd, JsonObject dataObject, boolean a
 
       uint8_t minDescanso = dataObject[F("minDescanso")].as<int>();
       prReceita.descanso[RESET].tempo = minDescanso;
+      // O protocolo só leva o tempo: receita criada no painel sem descanso passa a ter um
+      if (minDescanso > 0)
+        prReceita.qtdeDescanso = 1;
 
       contadorPartesReceita++; // Recebeu a parte 3 da receita
     }
@@ -1959,7 +1968,8 @@ void respondeReceitaRemota(int type, byte cmd, JsonObject dataObject)
     for (register int ind = 0; ind < prReceita.qtdeWhirlpool; ind++)
       minWhirlpoolArray.add(prReceita.whirlpool[ind].tempo);
 
-    dataReceita[F("minDescanso")] = prReceita.descanso[RESET].tempo;
+    // Sem descanso, o tempo guardado é só o padrão
+    dataReceita[F("minDescanso")] = (prReceita.qtdeDescanso > 0) ? prReceita.descanso[RESET].tempo : 0;
 
     code = F("A2"); // Success!
 

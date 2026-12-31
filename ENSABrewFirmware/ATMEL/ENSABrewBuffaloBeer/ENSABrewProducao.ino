@@ -640,6 +640,21 @@ void desligaAquecimento(void )
 }
 
 //WWWWWWWWWW*********************************************************************************
+// Function: causaFalhaAquecimento - Motivo presente agora para manter o aquecimento desligado
+// Date    : 31/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+uint8_t causaFalhaAquecimento(void ) 
+{
+  if (contaFalhaSensor >= LEITURAS_FALHA_SENSOR)
+    return(FALHA_SENSOR);
+  // Com o sensor de temperatura em dúvida, mantém o motivo que está na tela
+  if (panelaVazia() && contaFalhaSensor == 0)
+    return(FALHA_NIVEL);
+  return(AQUECIMENTO_OK);
+}
+
+//WWWWWWWWWW*********************************************************************************
 // Function: controlSafetyTasks
 // Date    : 24/12/2026
 //WWWWWWWWWW*********************************************************************************
@@ -656,17 +671,28 @@ void controlSafetyTasks(void )
     return;
   }
 
+  uint8_t auxCausa = causaFalhaAquecimento();
   if (falhaAquecimento != AQUECIMENTO_OK) 
   {
     digitalWrite(PINO_RELAY1, LOW);
-    // Se o sensor falhar com outro bloqueio na tela, atualiza o motivo
-    if (contaFalhaSensor >= LEITURAS_FALHA_SENSOR)
-      falhaAquecimento = FALHA_SENSOR;
+    // Se surgir outra falha com um bloqueio já na tela, atualiza o motivo
+    if (auxCausa != AQUECIMENTO_OK)
+      falhaAquecimento = auxCausa;
   }
-  else if (contaFalhaSensor >= LEITURAS_FALHA_SENSOR)
-    bloqueiaAquecimento(FALHA_SENSOR);
+  else if (auxCausa != AQUECIMENTO_OK)
+    bloqueiaAquecimento(auxCausa);
   else if (aquecimentoSemSubida())
-    bloqueiaAquecimento(FALHA_SUBIDA);
+  {
+    // Fervendo abaixo do alvo (altitude, folga do sensor): a temperatura a que chegou passa a ser o alvo 
+    // desta brassagem, e o tempo começa em "setpointRiseControl". A receita não muda
+    if (rampaEsperaAlvo())
+    {
+      bipAtencao();
+      patamar[numPatamar].temperaturaMax = (uint8_t)mediaTemperature;
+    }
+    else
+      bloqueiaAquecimento(FALHA_SUBIDA);
+  }
 }
 
 //WWWWWWWWWW*********************************************************************************
@@ -681,6 +707,16 @@ void reiniciaVerificaSubida(void )
 }
 
 //WWWWWWWWWW*********************************************************************************
+// Function: rampaEsperaAlvo - Na subida, acima de "DEFAULT_FERVURA", com o tempo ainda parado
+// Date    : 31/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+boolean rampaEsperaAlvo(void ) 
+{
+  return (statusFase == RAMPA && !_contaTempo && mediaTemperature >= DEFAULT_FERVURA);
+}
+
+//WWWWWWWWWW*********************************************************************************
 // Function: aquecimentoSemSubida
 // Date    : 24/12/2026
 //WWWWWWWWWW*********************************************************************************
@@ -689,7 +725,7 @@ boolean aquecimentoSemSubida(void )
 {
   // Só avalia com o relé ligado. A partir de "DEFAULT_FERVURA" a temperatura 
   // para de subir mesmo com tudo funcionando
-  if (!digitalRead(PINO_RELAY1) || mediaTemperature >= DEFAULT_FERVURA || 
+  if (!digitalRead(PINO_RELAY1) || (mediaTemperature >= DEFAULT_FERVURA && !rampaEsperaAlvo()) || 
       mediaTemperature >= tempReferencia + SUBIDA_MINIMA) 
   {
     reiniciaVerificaSubida();
@@ -732,8 +768,8 @@ boolean trataFalhaAquecimento(void )
 
   if (_keyPress) 
   {
-    // Continua a etapa de onde parou, desde que o sensor já esteja respondendo
-    if (_KEY_SELECT && contaFalhaSensor == 0) 
+    // Continua a etapa de onde parou, desde que o sensor já esteja respondendo e haja líquido
+    if (_KEY_SELECT && contaFalhaSensor == 0 && !panelaVazia()) 
     {
       falhaAquecimento = AQUECIMENTO_OK;
       _contaTempo = _contaTempoFalha;

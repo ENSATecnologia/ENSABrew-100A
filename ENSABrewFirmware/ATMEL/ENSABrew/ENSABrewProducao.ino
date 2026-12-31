@@ -319,7 +319,7 @@ void continuaProducao(void )
       if (stResp == ST_RESP_NAO) 
       {
         receitaSel.statusBrassagem = _STOP; //Reseta o "statusBrassagem"
-        for (register int ind = 0; ind < qtdePatamar; ind++) //Reseta todos os Patamares
+        for (register int ind = 0; ind < receitaSel.qtdePatamar; ind++) //Reseta todos os Patamares
           receitaSel.patamar[ind].concluido = false;
         salvaReceita(receitaSel);
       }
@@ -495,10 +495,11 @@ void executaProducao(void )
 
   for (register int ind = 0; ind < qtdePatamar; ind++) 
   {
-    patamar[ind] = receitaSel.patamar[ind];
+    // Do zero, limpa também a cópia que é gravada: a marca antiga faria a retomada pular patamares
     if (receitaSel.statusBrassagem == _STOP) //Parada
-      patamar[ind].concluido = false;
-    else if (receitaSel.statusBrassagem == _PRODUCAO) 
+      receitaSel.patamar[ind].concluido = false;
+    patamar[ind] = receitaSel.patamar[ind];
+    if (receitaSel.statusBrassagem == _PRODUCAO) 
     { 
       if (patamar[ind].concluido == true) 
       {
@@ -1271,7 +1272,12 @@ void controlSafetyTasks(void )
     if (fervuraEsperaAlvo())
     {
       bipAtencao();
-      _contaTempo = true;
+      // No patamar, a temperatura a que chegou passa a ser o alvo desta brassagem: "setStatusFase" segue 
+      // como em todo alvo atingido (malte, tempo inteiro e corte da resistência). A receita não muda
+      if (passoMaquina == mLOOP_BRASSAGEM)
+        patamar[numPatamar].temperaturaMax = (uint8_t)mediaTemperature;
+      else
+        _contaTempo = true;
     }
     else
       bloqueiaAquecimento(FALHA_SUBIDA);
@@ -1290,13 +1296,13 @@ void reiniciaVerificaSubida(void )
 }
 
 //WWWWWWWWWW*********************************************************************************
-// Função: fervuraEsperaAlvo - Na fervura, acima de "DEFAULT_FERVURA", com o tempo ainda parado
+// Função: fervuraEsperaAlvo - Na fervura ou no patamar, acima de "DEFAULT_FERVURA", com o tempo ainda parado
 // Data  : 24/12/2026
 //WWWWWWWWWW*********************************************************************************
 
 boolean fervuraEsperaAlvo(void ) 
 {
-  return (passoMaquina == mLOOP_FERVURA && !_contaTempo && valorPwm != RESET && 
+  return ((passoMaquina == mLOOP_FERVURA || passoMaquina == mLOOP_BRASSAGEM) && !_contaTempo && valorPwm != RESET && 
           mediaTemperature >= DEFAULT_FERVURA);
 }
 

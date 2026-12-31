@@ -23,6 +23,48 @@ void readPortTasks(void )
 {
   // Leitura das entradas
   readPort1(); readPort2();
+  contaPanelaVazia();
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Função: contaPanelaVazia - Sensor 1, nível mínimo: HIGH = com líquido
+// Data  : 31/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+void contaPanelaVazia(void )
+{
+  // Cabo solto lê LOW (resistor para o GND na placa), igual a sem líquido
+  if (digitalRead(PINO_NIVEL1) == HIGH)
+  {
+    contaNivelVazio = 0;
+    tempoLeituraNivel = millis();
+  }
+  else if (contaNivelVazio < LEITURAS_NIVEL && millis() - tempoLeituraNivel >= TEMPO_LEITURA_NIVEL)
+  {
+    contaNivelVazio++;
+    tempoLeituraNivel = millis();
+  }
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Função: panelaVazia - Falta de líquido que impede o aquecimento. Não vale para o enchimento, que 
+//         usa o mesmo relé e começa com a panela vazia
+// Data  : 31/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+boolean panelaVazia(void )
+{
+  return (contaNivelVazio >= LEITURAS_NIVEL);
+}
+
+//WWWWWWWWWW*********************************************************************************
+// Função: panelaCheia - Sensor 2, nível máximo. Cabo solto lê "não cheia"
+// Data  : 31/12/2026
+//WWWWWWWWWW*********************************************************************************
+
+boolean panelaCheia(void )
+{
+  return (statePort_2 == HIGH);
 }
 
 //WWWWWWWWWW*********************************************************************************
